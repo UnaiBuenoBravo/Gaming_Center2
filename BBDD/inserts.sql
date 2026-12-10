@@ -1,12 +1,6 @@
--- =====================================================================
--- Gaming_Center - INSERTS DE PRUEBA (ejecutar despues de 01_schema.sql)
--- Contraseña de todos los usuarios: abc_1234
--- IDs usuarios: 1 Unai, 2 Oscar, 3 Santi, 4 Mahyen, 5 Raul (gamemasters),
---               6 Admin.Gaming (administrador), 7 Elena.Martin (gerente),
---               8 Marc.Soler (mantenimiento)
--- =====================================================================
 
-USE Gaming_Center;
+
+USE Gaming_Center_2;
 
 -- 1) ROLES
 INSERT INTO tbl_rol (Nombre_Rol) VALUES
@@ -215,15 +209,7 @@ INSERT INTO tbl_lugar_juego (Codigo, Descripcion, Estado, ID_Modulo) VALUES
 ('VIP-015', 'Puesto VIP', 'Operativo', 33),
 
 ('VIP-016', 'Puesto VIP', 'Operativo', 34),
-('VIP-017', 'Puesto VIP', 'Operativo', 34),
-
-('PC-041', 'PC gaming', 'Operativo', NULL),
-('PC-042', 'PC gaming', 'Operativo', NULL),
-('PC-043', 'PC gaming', 'Averiado' , NULL),
-('SIM-027', 'Simulador', 'Operativo', NULL),
-('SIM-028', 'Simulador', 'Operativo', NULL),
-('SIM-029', 'Simulador', 'Averiado' , NULL),
-('VIP-018', 'Puesto VIP', 'Operativo', NULL);
+('VIP-017', 'Puesto VIP', 'Operativo', 34);
 
 -- 8) RESERVAS (futuras, una cancelada y una de HOY todo el dia en Rabac_Island para ver la reserva como "Ocupado")
 INSERT INTO tbl_reserva
@@ -328,21 +314,16 @@ VALUES
 (6, 'Admin.Gaming', 'LOGIN', 0, TIMESTAMP(CURDATE() - INTERVAL 1 DAY, '09:00:00')),
 (6, 'Admin.Gaming', 'LOGOUT', 120, TIMESTAMP(CURDATE() - INTERVAL 1 DAY, '11:00:00')),
 (8, 'Marc.Soler', 'LOGIN', 0, TIMESTAMP(CURDATE() - INTERVAL 1 DAY, '08:45:00')),
-(8, 'Marc.Soler', 'LOGOUT', 210, TIMESTAMP(CURDATE() - INTERVAL 1 DAY, '12:15:00')),
+(8, 'Marc.Soler', 'LOGOUT', 210, TIMESTAMP(CURDATE() - INTERVAL 1 DAY, '12:15:00'));
 
--- Gamemasters que aparecen conectados actualmente
-(1, 'Unai.Bueno', 'LOGIN', 0, NOW() - INTERVAL 120 MINUTE),
-(3, 'Santi.Giraldo', 'LOGIN', 0, NOW() - INTERVAL 90 MINUTE),
-(5, 'Raul.Castro', 'LOGIN', 0, NOW() - INTERVAL 100 MINUTE);
-
--- 11) HISTORIAL DE LUGARES DE JUEGO (averias, reparaciones y reasignaciones hechas por Marc.Soler)
-INSERT INTO tbl_historial_lugar
-(ID_Lugar, Codigo_Lugar, Evento, ID_Modulo_Origen, Modulo_Origen, ID_Modulo_Destino, Modulo_Destino, ID_Usuario, Username_Usuario, Fecha)
-VALUES
-(85, 'PC-042', 'AVERIADO', 13, 'Romani_Plains', NULL, NULL, 8, 'Marc.Soler', TIMESTAMP(CURDATE() - INTERVAL 3 DAY, '09:00:00')),
-(36, 'PC-036', 'ASIGNADO', NULL, NULL, 13, 'Romani_Plains', 8, 'Marc.Soler', TIMESTAMP(CURDATE() - INTERVAL 3 DAY, '09:15:00')),
-(86, 'PC-043', 'AVERIADO', 1, 'Windvane', NULL, NULL, 8, 'Marc.Soler', TIMESTAMP(CURDATE() - INTERVAL 2 DAY, '09:30:00')),
-(5, 'PC-005', 'ASIGNADO', NULL, NULL, 1, 'Windvane', 8, 'Marc.Soler', TIMESTAMP(CURDATE() - INTERVAL 2 DAY, '09:45:00')),
-(89, 'SIM-029', 'AVERIADO', 17, 'Hebra_Falls', NULL, NULL, 8, 'Marc.Soler', TIMESTAMP(CURDATE() - INTERVAL 2 DAY, '10:00:00')),
-(44, 'SIM-004', 'ASIGNADO', NULL, NULL, 17, 'Hebra_Falls', 8, 'Marc.Soler', TIMESTAMP(CURDATE() - INTERVAL 2 DAY, '10:15:00')),
-(85, 'PC-042', 'REPARADO', NULL, NULL, NULL, NULL, 8, 'Marc.Soler', TIMESTAMP(CURDATE() - INTERVAL 1 DAY, '12:00:00'));
+-- -- 11) HISTORIAL DE LUGARES DE JUEGO (averias, reparaciones y reasignaciones hechas por Marc.Soler)
+-- INSERT INTO tbl_historial_lugar
+-- (ID_Lugar, Codigo_Lugar, Evento, ID_Modulo_Origen, Modulo_Origen, ID_Modulo_Destino, Modulo_Destino, ID_Usuario, Username_Usuario, Fecha)
+-- VALUES
+-- (85, 'PC-042', 'AVERIADO', 13, 'Romani_Plains', NULL, NULL, 8, 'Marc.Soler', TIMESTAMP(CURDATE() - INTERVAL 3 DAY, '09:00:00')),
+-- (36, 'PC-036', 'ASIGNADO', NULL, NULL, 13, 'Romani_Plains', 8, 'Marc.Soler', TIMESTAMP(CURDATE() - INTERVAL 3 DAY, '09:15:00')),
+-- (86, 'PC-043', 'AVERIADO', 1, 'Windvane', NULL, NULL, 8, 'Marc.Soler', TIMESTAMP(CURDATE() - INTERVAL 2 DAY, '09:30:00')),
+-- (5, 'PC-005', 'ASIGNADO', NULL, NULL, 1, 'Windvane', 8, 'Marc.Soler', TIMESTAMP(CURDATE() - INTERVAL 2 DAY, '09:45:00')),
+-- (89, 'SIM-029', 'AVERIADO', 17, 'Hebra_Falls', NULL, NULL, 8, 'Marc.Soler', TIMESTAMP(CURDATE() - INTERVAL 2 DAY, '10:00:00')),
+-- (44, 'SIM-004', 'ASIGNADO', NULL, NULL, 17, 'Hebra_Falls', 8, 'Marc.Soler', TIMESTAMP(CURDATE() - INTERVAL 2 DAY, '10:15:00')),
+-- (85, 'PC-042', 'REPARADO', NULL, NULL, NULL, NULL, 8, 'Marc.Soler', TIMESTAMP(CURDATE() - INTERVAL 1 DAY, '12:00:00'));

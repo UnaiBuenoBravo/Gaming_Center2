@@ -1,12 +1,7 @@
--- =====================================================================
--- BBDD: Gaming_Center (v2) - SOLO ESTRUCTURA
--- Sin procedures, funciones, triggers ni ON DELETE/ON UPDATE.
--- Toda la lógica (viabilidad de reservas, capacidad, mover lugares...)
--- se hace desde PHP; las consultas de apoyo están en 03_consultas.sql
--- =====================================================================
-DROP DATABASE IF EXISTS Gaming_Center;
-CREATE DATABASE Gaming_Center CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE Gaming_Center;
+
+DROP DATABASE IF EXISTS Gaming_Center_2;
+CREATE DATABASE Gaming_Center_2 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE Gaming_Center_2;
 
 -- =====================================================================
 -- 1. USUARIOS Y ROLES
