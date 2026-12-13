@@ -538,3 +538,12 @@ body {
     border: 1px solid #ec4899;
     color: #f9a8d4;
 }
+/* IMAGEN DE LA SALA EN LA TARJETA (la sube el administrador) */
+.imagen-sala {
+    display: block;
+    width: 100%;
+    height: 110px;
+    object-fit: cover;
+    border-radius: 3px;
+    margin-bottom: 10px;
+}

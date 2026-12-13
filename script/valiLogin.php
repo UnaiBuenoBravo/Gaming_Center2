@@ -8,8 +8,6 @@ if($_SERVER['REQUEST_METHOD'] !== "POST"){
     exit();
 }
 
-// if(!(isset($_POST['user']) && isset($_POST['con']))) {header("Location: ./login.php?vacio"); exit();}
-
 $name = $_POST['user'] ?? "";
 $con = $_POST['con'] ?? "";
 
@@ -18,9 +16,7 @@ if($con == "") {header("Location: ../view/login.php?vacio=con"); exit();}
 
 try{
 
-    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-
-    $sql = "SELECT Username, Pass_Hash FROM tbl_usuario WHERE Username = :name";
+    $sql = "SELECT ID_Usuario, Username, Pass_Hash FROM tbl_usuario WHERE Username = :name";
 
     $smtp = $pdo->prepare($sql);
     $smtp ->execute([':name' => $name]);
@@ -29,18 +25,22 @@ try{
 
     if ($u && password_verify($con, $u['Pass_Hash'])) {
 
-    $_SESSION['user'] = $u['Username'];
-    $_SESSION['primer_login']   = true;
+        $_SESSION['user'] = $u['Username'];
+        $_SESSION['primer_login'] = true;
+        $_SESSION['hora_login'] = time(); // para calcular la duración al hacer logout
 
-    header('Location: ../view/sala_control.php');
-    exit();
+        // Guardamos el LOGIN en el historial de accesos
+        $log = $pdo->prepare("INSERT INTO tbl_log (ID_Usuario, Username, Accion, Duracion) VALUES (?, ?, 'LOGIN', 0)");
+        $log->execute([$u['ID_Usuario'], $u['Username']]);
+
+        header('Location: ../view/sala_control.php');
+        exit();
     }
 
     header("Location: ../view/login.php?err=user_contra");
     exit();
 
 } catch (PDOException $e) {
-    // En producción: guarda el error en un log en vez de mostrarlo
     error_log('Error login: ' . $e->getMessage());
     header('Location: ../view/login.php?err=servidor');
     exit();

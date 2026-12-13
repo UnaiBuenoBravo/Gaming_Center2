@@ -1,32 +1,16 @@
 <?php
-session_start();
-require_once '../includes/conexion.php';
+require_once '../includes/sesion.php';
+require_once '../includes/funciones.php';
 
-if (!isset($_SESSION['user'])) {
-    header('Location: ../view/login.php');
-    exit();
-}
+// Solo los roles que atienden clientes pueden ocupar
+solo_roles($ROLES_OPERAR);
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: ../view/detalles_sala.php');
     exit();
 }
 
-$usernameSesion = $_SESSION['user'];
-
-// La sesión guarda el Username; recuperamos el ID_Usuario numérico
-$consulta = $pdo->prepare('SELECT ID_Usuario, Username FROM tbl_usuario WHERE Username = :username');
-$consulta->execute([':username' => $usernameSesion]);
-$usuario = $consulta->fetch(PDO::FETCH_ASSOC);
-
-if (!$usuario) {
-    session_unset();
-    session_destroy();
-    header('Location: ../view/login.php');
-    exit();
-}
-
-$idusuario     = (int) $usuario['ID_Usuario'];
+$idusuario     = $id_usuario;
 $usernameGm    = (string) $usuario['Username'];
 $idModulo      = $_POST['id_modulo'] ?? '';
 $jugadores     = $_POST['jugadores'] ?? '';
@@ -58,8 +42,13 @@ if (!is_numeric($idModulo) || !is_numeric($jugadores) || (int) $jugadores < 1) {
         if (!$modulo) {
             $pdo->rollBack();
             $mensaje = 'El módulo seleccionado no existe.';
+        } elseif (reserva_en_curso($pdo, $idModulo)) {
+            // Durante una reserva el módulo está bloqueado
+            $pdo->rollBack();
+            $mensaje = $modulo['Nombre_Modulo'] . ' tiene una reserva en curso y no se puede ocupar.';
         } else {
-            $capacidadTotal = (int) $modulo['Capacitat'];
+            // Los puestos son los lugares de juego reales que tiene el módulo (no se crean de la nada)
+            $puestosTotales = puestos_modulo($pdo, $idModulo);
 
             // Sumamos las personas de ocupaciones abiertas (Fecha_Fin IS NULL) en este módulo
             $consulta = $pdo->prepare('
@@ -70,7 +59,7 @@ if (!is_numeric($idModulo) || !is_numeric($jugadores) || (int) $jugadores < 1) {
             ');
             $consulta->execute([':id_modulo' => $idModulo]);
             $puestosOcupados = (int) $consulta->fetchColumn();
-            $puestosLibres   = max(0, $capacidadTotal - $puestosOcupados);
+            $puestosLibres   = max(0, $puestosTotales - $puestosOcupados);
 
             if ($puestosLibres <= 0) {
                 $pdo->rollBack();

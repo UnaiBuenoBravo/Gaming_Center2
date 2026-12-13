@@ -45,54 +45,57 @@ INSERT INTO tbl_modulo_capacitat (Capacitat)
 VALUES (1), (2), (3), (4), (5);
 
 -- 6) MODULOS (el estado Libre/Ocupado ya no se guarda: se calcula)
+-- Todos con capacidad 5 (ID_Capacitat 5 = maximo 5 puestos). Cada uno empieza con los puestos
+-- que tiene asignados abajo y se le pueden anadir o quitar puestos hasta llegar a 5.
 INSERT INTO tbl_modulo (Nombre_Modulo, ID_Sala, ID_Capacitat) VALUES
 ('Windvane'              , 1, 5),
-('Lake_Kolomo'           , 1, 2),
-('Whistling_Hill'        , 1, 2),
+('Lake_Kolomo'           , 1, 5),
+('Whistling_Hill'        , 1, 5),
 
 ('Nima_Plain'            , 2, 5),
-('Sondin_Park'           , 2, 2),
-('Washa_Bliff'           , 2, 2),
-('Safula'                , 2, 1),
-('Dalite_Forest'         , 2, 1),
+('Sondin_Park'           , 2, 5),
+('Washa_Bliff'           , 2, 5),
+('Safula'                , 2, 5),
+('Dalite_Forest'         , 2, 5),
 
 ('Coloma'                , 3, 5),
-('Tabahl_Woods'          , 3, 2),
-('Ja_Abu_Ridge'          , 3, 2),
+('Tabahl_Woods'          , 3, 5),
+('Ja_Abu_Ridge'          , 3, 5),
 
 ('Quarry_Ruins'          , 4, 5),
-('Romani_Plains'         , 4, 2),
-('Wale_Praire'           , 4, 2),
-('Sacred_Grounds_Ruins'  , 4, 1),
-('Hyrille_Castle'        , 4, 1),
+('Romani_Plains'         , 4, 5),
+('Wale_Praire'           , 4, 5),
+('Sacred_Grounds_Ruins'  , 4, 5),
+('Hyrille_Castle'        , 4, 5),
 
-('Hebra_Falls'           , 5, 4),
-('Tabantha_Hillls'       , 5, 2),
-('Pondos_Lodge'          , 5, 2),
-('Snowfield_Stable'      , 5, 1),
+('Hebra_Falls'           , 5, 5),
+('Tabantha_Hillls'       , 5, 5),
+('Pondos_Lodge'          , 5, 5),
+('Snowfield_Stable'      , 5, 5),
 
-('North_Tabatah'         , 6, 4),
-('South_Tabatah'         , 6, 2),
-('Pikida_Stonegrove'     , 6, 2),
-('Lobegrinth'            , 6, 1),
+('North_Tabatah'         , 6, 5),
+('South_Tabatah'         , 6, 5),
+('Pikida_Stonegrove'     , 6, 5),
+('Lobegrinth'            , 6, 5),
 
-('East_Summit'           , 7, 4),
-('Coldsnap'              , 7, 2),
-('Talonto'               , 7, 2),
-('Corvash'               , 7, 1),
+('East_Summit'           , 7, 5),
+('Coldsnap'              , 7, 5),
+('Talonto'               , 7, 5),
+('Corvash'               , 7, 5),
 
 ('Goro_Cove'             , 8, 5),
-('Hot_Springs'           , 8, 2),
-('Gorko_Tunnel'          , 8, 2),
+('Hot_Springs'           , 8, 5),
+('Gorko_Tunnel'          , 8, 5),
 
 ('Crater'                , 9, 5),
-('Lake_Darmian'          , 9, 2),
-('Rabac_Island'          , 9, 2);
+('Lake_Darmian'          , 9, 5),
+('Rabac_Island'          , 9, 5);
 
 -- 7) LUGARES DE JUEGO (INVENTARIO)
--- Cada modulo lleva tantos lugares como su capacidad, excepto East_Summit (3/4) y Crater (4/5),
--- que quedan incompletos. ID_Modulo NULL = en inventario; Averiado = fuera de produccion.
--- Inventario libre: PC-041, PC-042, SIM-027, SIM-028, VIP-018. Averiados: PC-043, SIM-029.
+-- Cada modulo empieza con algunos puestos y tiene hueco hasta 5 (su capacidad).
+-- ID_Modulo NULL = en inventario (almacen); Averiado = fuera de produccion.
+-- Inventario libre: 15 PC (PC-041, PC-042 y PC-044 a PC-056), SIM-027, SIM-028, VIP-018.
+-- Averiados: PC-043, SIM-029.
 INSERT INTO tbl_lugar_juego (Codigo, Descripcion, Estado, ID_Modulo) VALUES
 ('PC-001', 'PC gaming', 'Operativo', 1),
 ('PC-002', 'PC gaming', 'Operativo', 1),
@@ -211,6 +214,34 @@ INSERT INTO tbl_lugar_juego (Codigo, Descripcion, Estado, ID_Modulo) VALUES
 ('VIP-016', 'Puesto VIP', 'Operativo', 34),
 ('VIP-017', 'Puesto VIP', 'Operativo', 34);
 
+-- 7b) INVENTARIO LIBRE Y AVERIADOS (los que indica el comentario de arriba)
+-- ID 84..90 -> coinciden con los ID que usa el historial de lugares (punto 11)
+INSERT INTO tbl_lugar_juego (Codigo, Descripcion, Estado, ID_Modulo) VALUES
+('PC-041', 'PC gaming', 'Operativo', NULL),
+('PC-042', 'PC gaming', 'Operativo', NULL),
+('PC-043', 'PC gaming', 'Averiado', NULL),
+('SIM-027', 'Simulador', 'Operativo', NULL),
+('SIM-028', 'Simulador', 'Operativo', NULL),
+('SIM-029', 'Simulador', 'Averiado', NULL),
+('VIP-018', 'Puesto VIP', 'Operativo', NULL);
+
+-- 7c) STOCK DEL ALMACEN: PC operativos guardados (retirados, sin modulo) para poner donde hagan falta
+-- Con PC-041 y PC-042 hacen 15 PC libres en el inventario
+INSERT INTO tbl_lugar_juego (Codigo, Descripcion, Estado, ID_Modulo) VALUES
+('PC-044', 'PC gaming', 'Operativo', NULL),
+('PC-045', 'PC gaming', 'Operativo', NULL),
+('PC-046', 'PC gaming', 'Operativo', NULL),
+('PC-047', 'PC gaming', 'Operativo', NULL),
+('PC-048', 'PC gaming', 'Operativo', NULL),
+('PC-049', 'PC gaming', 'Operativo', NULL),
+('PC-050', 'PC gaming', 'Operativo', NULL),
+('PC-051', 'PC gaming', 'Operativo', NULL),
+('PC-052', 'PC gaming', 'Operativo', NULL),
+('PC-053', 'PC gaming', 'Operativo', NULL),
+('PC-054', 'PC gaming', 'Operativo', NULL),
+('PC-055', 'PC gaming', 'Operativo', NULL),
+('PC-056', 'PC gaming', 'Operativo', NULL);
+
 -- 8) RESERVAS (futuras, una cancelada y una de HOY todo el dia en Rabac_Island para ver la reserva como "Ocupado")
 INSERT INTO tbl_reserva
 (ID_Modulo, ID_Gamemaster, Username_Gamemaster, Nombre_Cliente, Cantidad_Personas, Fecha, Hora_Ini, Hora_Fin, Estado)
@@ -316,14 +347,14 @@ VALUES
 (8, 'Marc.Soler', 'LOGIN', 0, TIMESTAMP(CURDATE() - INTERVAL 1 DAY, '08:45:00')),
 (8, 'Marc.Soler', 'LOGOUT', 210, TIMESTAMP(CURDATE() - INTERVAL 1 DAY, '12:15:00'));
 
--- -- 11) HISTORIAL DE LUGARES DE JUEGO (averias, reparaciones y reasignaciones hechas por Marc.Soler)
--- INSERT INTO tbl_historial_lugar
--- (ID_Lugar, Codigo_Lugar, Evento, ID_Modulo_Origen, Modulo_Origen, ID_Modulo_Destino, Modulo_Destino, ID_Usuario, Username_Usuario, Fecha)
--- VALUES
--- (85, 'PC-042', 'AVERIADO', 13, 'Romani_Plains', NULL, NULL, 8, 'Marc.Soler', TIMESTAMP(CURDATE() - INTERVAL 3 DAY, '09:00:00')),
--- (36, 'PC-036', 'ASIGNADO', NULL, NULL, 13, 'Romani_Plains', 8, 'Marc.Soler', TIMESTAMP(CURDATE() - INTERVAL 3 DAY, '09:15:00')),
--- (86, 'PC-043', 'AVERIADO', 1, 'Windvane', NULL, NULL, 8, 'Marc.Soler', TIMESTAMP(CURDATE() - INTERVAL 2 DAY, '09:30:00')),
--- (5, 'PC-005', 'ASIGNADO', NULL, NULL, 1, 'Windvane', 8, 'Marc.Soler', TIMESTAMP(CURDATE() - INTERVAL 2 DAY, '09:45:00')),
--- (89, 'SIM-029', 'AVERIADO', 17, 'Hebra_Falls', NULL, NULL, 8, 'Marc.Soler', TIMESTAMP(CURDATE() - INTERVAL 2 DAY, '10:00:00')),
--- (44, 'SIM-004', 'ASIGNADO', NULL, NULL, 17, 'Hebra_Falls', 8, 'Marc.Soler', TIMESTAMP(CURDATE() - INTERVAL 2 DAY, '10:15:00')),
--- (85, 'PC-042', 'REPARADO', NULL, NULL, NULL, NULL, 8, 'Marc.Soler', TIMESTAMP(CURDATE() - INTERVAL 1 DAY, '12:00:00'));
+-- 11) HISTORIAL DE LUGARES DE JUEGO (averias, reparaciones y reasignaciones hechas por Marc.Soler)
+INSERT INTO tbl_historial_lugar
+(ID_Lugar, Codigo_Lugar, Evento, ID_Modulo_Origen, Modulo_Origen, ID_Modulo_Destino, Modulo_Destino, ID_Usuario, Username_Usuario, Fecha)
+VALUES
+(85, 'PC-042', 'AVERIADO', 13, 'Romani_Plains', NULL, NULL, 8, 'Marc.Soler', TIMESTAMP(CURDATE() - INTERVAL 3 DAY, '09:00:00')),
+(36, 'PC-036', 'ASIGNADO', NULL, NULL, 13, 'Romani_Plains', 8, 'Marc.Soler', TIMESTAMP(CURDATE() - INTERVAL 3 DAY, '09:15:00')),
+(86, 'PC-043', 'AVERIADO', 1, 'Windvane', NULL, NULL, 8, 'Marc.Soler', TIMESTAMP(CURDATE() - INTERVAL 2 DAY, '09:30:00')),
+(5, 'PC-005', 'ASIGNADO', NULL, NULL, 1, 'Windvane', 8, 'Marc.Soler', TIMESTAMP(CURDATE() - INTERVAL 2 DAY, '09:45:00')),
+(89, 'SIM-029', 'AVERIADO', 17, 'Hebra_Falls', NULL, NULL, 8, 'Marc.Soler', TIMESTAMP(CURDATE() - INTERVAL 2 DAY, '10:00:00')),
+(44, 'SIM-004', 'ASIGNADO', NULL, NULL, 17, 'Hebra_Falls', 8, 'Marc.Soler', TIMESTAMP(CURDATE() - INTERVAL 2 DAY, '10:15:00')),
+(85, 'PC-042', 'REPARADO', NULL, NULL, NULL, NULL, 8, 'Marc.Soler', TIMESTAMP(CURDATE() - INTERVAL 1 DAY, '12:00:00'));

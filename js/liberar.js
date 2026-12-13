@@ -1,46 +1,32 @@
-document.querySelectorAll('.liberar').forEach(btn => {
+// LIBERAR UN GRUPO DE UN MÓDULO
+// "ocupaciones" la prepara PHP en detalles_sala.php (grupos que ocupan cada módulo ahora mismo)
+function liberar(idModulo) {
+    const grupos = ocupaciones[idModulo] || [];
 
-    btn.addEventListener('click', async () => {
-
-        const modulo = btn.dataset.modulo;
-
-        const response = await fetch(
-            `../controladores/get_ocupaciones.php?id_modulo=${modulo}`
-        );
-
-        const grupos = await response.json();
-
-        if (grupos.length === 0) {
-
-            Swal.fire({
-                icon: 'info',
-                title: 'No hay grupos ocupando este módulo'
-            });
-
-            return;
-        }
-
-        const options = {};
-
-        grupos.forEach(grupo => {
-
-            options[grupo.ID_Ocupacion] =
-                `${grupo.Nombre_Cliente} (${grupo.Cantidad_Personas} personas)`;
-
+    if (grupos.length === 0) {
+        Swal.fire({
+            icon: "info",
+            title: "No hay grupos ocupando este módulo"
         });
+        return;
+    }
 
-        const result = await Swal.fire({
-            title: 'Selecciona grupo',
-            input: 'select',
-            inputOptions: options,
-            showCancelButton: true,
-            confirmButtonText: 'Liberar'
-        });
-
-        if (!result.isConfirmed) return;
-
-        window.location =
-            `../controladores/liberar.php?id_ocupacion=${result.value}`;
+    // Montamos las opciones del select: "Cliente (X personas) · GM"
+    const opciones = {};
+    grupos.forEach(grupo => {
+        opciones[grupo.ID_Ocupacion] = grupo.Nombre_Cliente + " (" + grupo.Cantidad_Personas + " personas) · " + grupo.Username_Gamemaster;
     });
 
-});
+    Swal.fire({
+        title: "¿Qué grupo quieres liberar?",
+        input: "select",
+        inputOptions: opciones,
+        showCancelButton: true,
+        confirmButtonText: "Liberar",
+        cancelButtonText: "Cancelar"
+    }).then((resultado) => {
+        if (resultado.isConfirmed) {
+            window.location = "../controladores/liberar.php?id_ocupacion=" + resultado.value;
+        }
+    });
+}

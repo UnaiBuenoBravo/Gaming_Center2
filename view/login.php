@@ -16,6 +16,9 @@ if(isset($_GET['err'])){
     if($_GET['err'] == "user_contra"){
         $errorCo = "Usuario o Contraseña incorecta.";
     }
+    if($_GET['err'] == "servidor"){
+        $errorCo = "Error del servidor, inténtalo más tarde.";
+    }
 }
 
 ?>
@@ -36,7 +39,7 @@ if(isset($_GET['err'])){
 
         <section class="login">
             <div class="tarj-logi">
-                <p class="verde">ACCESO EXCLUSIVO PARA GAMEMASTERS</p>
+                <p class="verde">ACCESO EXCLUSIVO PARA EL PERSONAL</p>
                 <h2>Bienvenido a <br><span class="verde">GAMING</span> CENTER</h2>
                 <p class="subtitulo">Inicia sesión para gestionar tu arena</p>
 

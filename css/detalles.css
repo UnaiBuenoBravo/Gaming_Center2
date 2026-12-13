@@ -254,3 +254,63 @@ a { color: inherit; text-decoration: none; }
     border: 1px solid #ec4899;
     color: #f9a8d4;
 }
+/* ---------- IMAGEN Y CABECERA DE LA SALA ---------- */
+.cabecera-detalle {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 6px;
+}
+.imagen-detalle {
+    width: 160px;
+    height: 95px;
+    object-fit: cover;
+    border: 1px solid var(--verde);
+    border-radius: 3px;
+}
+
+.ayuda-puestos {
+    color: var(--texto-suave);
+    font-size: 13px;
+    margin-bottom: 14px;
+}
+
+/* ---------- GRUPOS QUE OCUPAN EL MÓDULO ---------- */
+.grupo-ocupacion {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 13px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--borde-suave);
+}
+.grupo-ocupacion span { color: var(--texto-suave); }
+
+/* ---------- PUESTOS QUE SE PUEDEN MOVER (admin / mantenimiento) ---------- */
+.puesto-movible {
+    cursor: pointer;
+    font-family: inherit;
+}
+.puesto-movible:hover {
+    outline: 2px solid #ffffff;
+}
+.puesto-anadir {
+    min-width: 40px;
+    background: transparent;
+    border: 1px dashed var(--verde);
+    color: var(--verde);
+    font-size: 18px;
+    cursor: pointer;
+}
+.puesto-anadir:hover {
+    background: var(--verde-fondo);
+}
+.sin-puestos {
+    color: var(--texto-suave);
+    font-size: 13px;
+    align-self: center;
+}
+
+@media (max-width: 600px) {
+    .cabecera-detalle { flex-direction: column; align-items: flex-start; }
+}

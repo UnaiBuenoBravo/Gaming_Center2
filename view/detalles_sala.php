@@ -1,16 +1,7 @@
 <?php
 
-session_start();
-
-require_once "../includes/conexion.php";
-
-// COMPROBAMOS LA SESION
-if (!isset($_SESSION['user'])) {
-    header('Location: ../view/login.php');
-    exit();
-}
-
-$nombre_usuario = $_SESSION['user'];
+// Sesión, usuario conectado, rol y función limpiar()
+require_once "../includes/sesion.php";
 
 // RECIBIMOS EL ID DE LA SALA
 // Si llega ?id= (desde la sala de control) se guarda en sesión.
@@ -28,144 +19,113 @@ if (!filter_var($id_sala, FILTER_VALIDATE_INT) || $id_sala < 1) {
 }
 $id_sala = (int) $id_sala;
 
-// Mensaje que deja ocupar.php en la sesión: se muestra una vez y se borra
-$mensaje = $_SESSION['mensaje'] ?? '';
-$tipo_mensaje = $_SESSION['tipo_mensaje'] ?? '';
-unset($_SESSION['mensaje'], $_SESSION['tipo_mensaje']);
-
 try {
-    // El estado se calcula con la ocupación abierta (Fecha_Fin IS NULL) o reserva activa en curso,
-    // y se suman las personas de ocupaciones abiertas para saber cuántos puestos están ocupados.
-    $sql = "SELECT m.ID_Modulo, s.ID_Sala, s.Nombre_Sala, m.Nombre_Modulo, ts.Tipo, mc.Capacitat,
-            COALESCE(oc_abierta.total_jugadores, 0) AS jugadores_abiertos,
-                ra.ID_Reserva,
-                ra.Nombre_Cliente AS Reserva_Cliente,
-                ra.Username_Gamemaster AS Reserva_GM,
-                ra.Hora_Ini,
-                ra.Hora_Fin,
-
-            CASE
-                WHEN oc_abierta.ID_Ocupacion_Activa IS NOT NULL THEN 'ocupado'
-                WHEN ra.ID_Reserva IS NOT NULL THEN 'ocupado'
-                ELSE 'libre'
-            END AS estado,
-
-            oc_abierta.Fecha_Ini,
-            oc_abierta.Nombre_Cliente,
-            COALESCE(g.Username, oc_abierta.Username_Gamemaster) AS Username
-
-            FROM tbl_modulo m
-
-            INNER JOIN tbl_sala s
-                ON m.ID_Sala = s.ID_Sala
-
-            INNER JOIN tbl_tipo_sala ts
-                ON s.ID_Tipo_Sala = ts.ID_Tipo_Sala
-
-            INNER JOIN tbl_modulo_capacitat mc
-                ON m.ID_Capacitat = mc.ID_Capacitat
-
-            LEFT JOIN (
-                SELECT
-                    o1.ID_Modulo,
-                    MAX(o1.ID_Ocupacion) AS ID_Ocupacion_Activa,
-                    SUM(o1.Cantidad_Personas) AS total_jugadores,
-                    MIN(o1.Fecha_Ini) AS Fecha_Ini,
-
-                    SUBSTRING_INDEX(
-                        GROUP_CONCAT(
-                            o1.Nombre_Cliente
-                            ORDER BY o1.ID_Ocupacion DESC
-                            SEPARATOR ' · '
-                        ),
-                        ' · ',
-                        1
-                    ) AS Nombre_Cliente,
-
-                    CAST(
-                        SUBSTRING_INDEX(
-                            GROUP_CONCAT(
-                                o1.ID_Gamemaster
-                                ORDER BY o1.ID_Ocupacion ASC
-                                SEPARATOR ','
-                            ),
-                            ',',
-                            -1
-                        ) AS UNSIGNED
-                    ) AS ID_Gamemaster,
-
-                    SUBSTRING_INDEX(
-                        GROUP_CONCAT(
-                            o1.Username_Gamemaster
-                            ORDER BY o1.ID_Ocupacion ASC
-                            SEPARATOR ','
-                        ),
-                        ',',
-                        -1
-                    ) AS Username_Gamemaster
-
-                FROM tbl_ocupacion o1
-                WHERE o1.Fecha_Fin IS NULL
-                GROUP BY o1.ID_Modulo
-
-            ) oc_abierta
-                ON oc_abierta.ID_Modulo = m.ID_Modulo
-
-            LEFT JOIN (
-                SELECT
-                    r.ID_Reserva,
-                    r.ID_Modulo,
-                    r.Nombre_Cliente,
-                    r.Username_Gamemaster,
-                    r.Hora_Ini,
-                    r.Hora_Fin
-                FROM tbl_reserva r
-                WHERE r.Estado = 'Activa'
-                AND r.Fecha = CURDATE()
-                AND CURTIME() BETWEEN r.Hora_Ini AND r.Hora_Fin
-            ) ra
-                ON ra.ID_Modulo = m.ID_Modulo
-
-            LEFT JOIN tbl_usuario g
-                ON oc_abierta.ID_Gamemaster = g.ID_Usuario
-
-            WHERE s.ID_Sala = :idSala
-
-            ORDER BY m.ID_Modulo";
-
-
-    $stmt = $pdo->prepare($sql);
-    $stmt->execute([
-        ':idSala' => (int) $id_sala,
-    ]);
-
-    $modulos = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    // DATOS DE LA SALA
+    $stmtSala = $pdo->prepare("
+        SELECT s.ID_Sala, s.Nombre_Sala, s.Imagen, ts.Tipo
+        FROM tbl_sala s
+        INNER JOIN tbl_tipo_sala ts ON s.ID_Tipo_Sala = ts.ID_Tipo_Sala
+        WHERE s.ID_Sala = ?
+    ");
+    $stmtSala->execute([$id_sala]);
+    $sala = $stmtSala->fetch(PDO::FETCH_ASSOC);
 
     // COMPROBAMOS QUE LA SALA EXISTA
-    if (count($modulos) == 0) {
+    if (!$sala) {
+        unset($_SESSION['ID_SALA']);
         header('Location: ../view/sala_control.php');
         exit();
     }
 
-    // Obtenemos los puestos (PC-xxx, SIM-xxx, VIP-xxx) operativos de cada módulo de la sala
+    $tipo_sala = $sala['Tipo'];
+    $nombre_sala = $sala['Nombre_Sala'];
+
+    // MÓDULOS DE LA SALA
+    // Personas de las ocupaciones abiertas (Fecha_Fin IS NULL) y la reserva activa en curso (si hay)
+    $stmt = $pdo->prepare("
+        SELECT m.ID_Modulo, m.Nombre_Modulo, mc.Capacitat,
+            (SELECT COALESCE(SUM(o.Cantidad_Personas), 0) FROM tbl_ocupacion o
+             WHERE o.ID_Modulo = m.ID_Modulo AND o.Fecha_Fin IS NULL) AS jugadores_abiertos,
+            (SELECT MIN(o.Fecha_Ini) FROM tbl_ocupacion o
+             WHERE o.ID_Modulo = m.ID_Modulo AND o.Fecha_Fin IS NULL) AS Fecha_Ini,
+            r.ID_Reserva,
+            r.Nombre_Cliente AS Reserva_Cliente,
+            r.Cantidad_Personas AS Reserva_Personas,
+            r.Username_Gamemaster AS Reserva_GM,
+            r.Hora_Ini,
+            r.Hora_Fin
+        FROM tbl_modulo m
+        INNER JOIN tbl_modulo_capacitat mc ON m.ID_Capacitat = mc.ID_Capacitat
+        LEFT JOIN tbl_reserva r
+            ON r.ID_Modulo = m.ID_Modulo
+            AND r.Estado = 'Activa'
+            AND r.Fecha = CURDATE()
+            AND CURTIME() BETWEEN r.Hora_Ini AND r.Hora_Fin
+        WHERE m.ID_Sala = ?
+        ORDER BY m.ID_Modulo
+    ");
+    $stmt->execute([$id_sala]);
+    $modulos = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    // GRUPOS QUE OCUPAN CADA MÓDULO AHORA MISMO
+    $stmtGrupos = $pdo->prepare("
+        SELECT o.ID_Ocupacion, o.ID_Modulo, o.Nombre_Cliente, o.Cantidad_Personas, o.Username_Gamemaster
+        FROM tbl_ocupacion o
+        INNER JOIN tbl_modulo m ON o.ID_Modulo = m.ID_Modulo
+        WHERE m.ID_Sala = ? AND o.Fecha_Fin IS NULL
+        ORDER BY o.Fecha_Ini
+    ");
+    $stmtGrupos->execute([$id_sala]);
+
+    $ocupacionesPorModulo = [];
+    foreach ($stmtGrupos->fetchAll(PDO::FETCH_ASSOC) as $grupo) {
+        $ocupacionesPorModulo[(int) $grupo['ID_Modulo']][] = $grupo;
+    }
+
+    // PUESTOS (PC-xxx, SIM-xxx, VIP-xxx) operativos de cada módulo de la sala
     $stmtPuestos = $pdo->prepare("
         SELECT lj.ID_Lugar, lj.ID_Modulo, lj.Codigo
         FROM tbl_lugar_juego lj
         INNER JOIN tbl_modulo m ON lj.ID_Modulo = m.ID_Modulo
-        WHERE m.ID_Sala = :idSala AND lj.Estado = 'Operativo'
-        ORDER BY lj.ID_Lugar ASC
+        WHERE m.ID_Sala = ? AND lj.Estado = 'Operativo'
+        ORDER BY lj.Codigo ASC
     ");
-    $stmtPuestos->execute([':idSala' => (int) $id_sala]);
-    $filasPuestos = $stmtPuestos->fetchAll(PDO::FETCH_ASSOC);
+    $stmtPuestos->execute([$id_sala]);
 
     $puestosPorModulo = [];
-    foreach ($filasPuestos as $fp) {
-        $puestosPorModulo[(int) $fp['ID_Modulo']][] = $fp['Codigo'];
+    foreach ($stmtPuestos->fetchAll(PDO::FETCH_ASSOC) as $fp) {
+        $puestosPorModulo[(int) $fp['ID_Modulo']][] = $fp;
     }
 
-    // DATOS DE LA SALA
-    $tipo_sala = $modulos[0]['Tipo'];
-    $nombre_sala = $modulos[0]['Nombre_Sala'];
+    // DATOS PARA MOVER PUESTOS (solo administrador y mantenimiento)
+    $modulosDestino = [];
+    $inventario = [];
+
+    if (tiene_rol($ROLES_PUESTOS)) {
+        // Módulos del mismo tipo (de cualquier sala) con sus puestos y capacidad
+        $stmtDestino = $pdo->prepare("
+            SELECT m.ID_Modulo, m.Nombre_Modulo, s.Nombre_Sala, ts.Tipo, mc.Capacitat,
+                (SELECT COUNT(*) FROM tbl_lugar_juego lj
+                 WHERE lj.ID_Modulo = m.ID_Modulo AND lj.Estado = 'Operativo') AS Puestos
+            FROM tbl_modulo m
+            INNER JOIN tbl_sala s ON m.ID_Sala = s.ID_Sala
+            INNER JOIN tbl_tipo_sala ts ON s.ID_Tipo_Sala = ts.ID_Tipo_Sala
+            INNER JOIN tbl_modulo_capacitat mc ON m.ID_Capacitat = mc.ID_Capacitat
+            WHERE s.ID_Tipo_Sala = (SELECT ID_Tipo_Sala FROM tbl_sala WHERE ID_Sala = ?)
+            ORDER BY s.Nombre_Sala, m.Nombre_Modulo
+        ");
+        $stmtDestino->execute([$id_sala]);
+        $modulosDestino = $stmtDestino->fetchAll(PDO::FETCH_ASSOC);
+
+        // Puestos del inventario (sin módulo y operativos) del mismo tipo que la sala
+        $stmtInv = $pdo->prepare("
+            SELECT ID_Lugar, Codigo FROM tbl_lugar_juego
+            WHERE ID_Modulo IS NULL AND Estado = 'Operativo' AND Codigo LIKE ?
+            ORDER BY Codigo
+        ");
+        $stmtInv->execute([$tipo_sala . '-%']);
+        $inventario = $stmtInv->fetchAll(PDO::FETCH_ASSOC);
+    }
 
 } catch (PDOException $e) {
 
@@ -179,7 +139,7 @@ $total = count($modulos);
 $ocupados = 0;
 
 foreach ($modulos as $m) {
-    if ($m['estado'] === 'ocupado') {
+    if ($m['jugadores_abiertos'] > 0 || $m['ID_Reserva'] !== null) {
         $ocupados++;
     }
 }
@@ -203,34 +163,7 @@ if ($total > 0) {
     <link rel="stylesheet" href="../css/detalles.css">
 </head>
 <body>
-    <header class="header">
-        <a href="../view/sala_control.php" class="logo">
-            <span>GAMING</span> CENTER
-        </a>
-
-        <nav class="navegacion">
-            <a href="../view/sala_control.php">
-                Sala de control
-            </a>
-
-            <a href="../view/historial.php">
-                Historial
-            </a>
-        </nav>
-
-        <div class="usuario">
-            <div class="datos-usuario">
-                <small>usuario:</small>
-                <strong>
-                    <?= htmlspecialchars($nombre_usuario) ?>
-                </strong>
-            </div>
-
-            <a href="../script/logout.php" class="boton-salir">
-                SALIR
-            </a>
-        </div>
-    </header>
+    <?php $pagina_activa = 'sala'; include '../includes/header.php'; ?>
 
     <main class="contenido">
         <a href="../view/sala_control.php"
@@ -240,35 +173,53 @@ if ($total > 0) {
             &lt; - Sala de control
         </a>
 
-        <div class="tipo-sala">
-            <?= htmlspecialchars(strtoupper($tipo_sala)) ?>
-        </div>
+        <div class="cabecera-detalle">
+            <?php if (!empty($sala['Imagen'])): ?>
+                <img class="imagen-detalle" src="../<?= limpiar($sala['Imagen']) ?>" alt="<?= limpiar($nombre_sala) ?>">
+            <?php endif; ?>
 
-        <h1 class="nombre-sala">
-            <?= htmlspecialchars($nombre_sala) ?>
-        </h1>
+            <div>
+                <div class="tipo-sala">
+                    <?= limpiar(strtoupper($tipo_sala)) ?>
+                </div>
+
+                <h1 class="nombre-sala">
+                    <?= limpiar($nombre_sala) ?>
+                </h1>
+            </div>
+        </div>
 
         <div class="leyenda">
             <span class="l-libre">Libre</span>
             <span class="l-ocupado">Ocupado</span>
         </div>
 
+        <?php if (tiene_rol($ROLES_PUESTOS)): ?>
+            <p class="ayuda-puestos">Pulsa sobre un puesto para moverlo a otro módulo, retirarlo al inventario o marcarlo como averiado.</p>
+        <?php endif; ?>
+
+        <?php if (count($modulos) == 0): ?>
+            <p class="ayuda-puestos">Esta sala todavía no tiene módulos.</p>
+        <?php endif; ?>
+
         <section class="grid">
             <?php foreach ($modulos as $i => $m): ?>
                 <?php
                     $idMod = (int) $m['ID_Modulo'];
                     $capacidad = (int) $m['Capacitat'];
-                    $jugadoresOcupados = (int) $m['jugadores_abiertos'];
-                    $puestosLibres = max(0, $capacidad - $jugadoresOcupados);
-                    $tieneHuecosLibres = ($puestosLibres > 0);
-                    $ocupado = ($m['estado'] === 'ocupado');
+                    $puestos = $puestosPorModulo[$idMod] ?? [];
+                    $totalPuestos = count($puestos);
 
-                    $codigosPuestos = $puestosPorModulo[$idMod] ?? [];
-                    if (empty($codigosPuestos)) {
-                        for ($p = 1; $p <= $capacidad; $p++) {
-                            $codigosPuestos[] = (string) $p;
-                        }
+                    // Una reserva en curso cuenta como ocupación
+                    $hayReserva = ($m['ID_Reserva'] !== null);
+                    $jugadoresOcupados = (int) $m['jugadores_abiertos'];
+                    if ($hayReserva) {
+                        $jugadoresOcupados += (int) $m['Reserva_Personas'];
                     }
+
+                    $puestosLibres = max(0, $totalPuestos - $jugadoresOcupados);
+                    $ocupado = ($jugadoresOcupados > 0 || $hayReserva);
+                    $grupos = $ocupacionesPorModulo[$idMod] ?? [];
                 ?>
 
                 <article
@@ -278,8 +229,8 @@ if ($total > 0) {
 
                     <div class="modulo-top">
                         <span>
-                            <?= htmlspecialchars(strtoupper($m['Tipo'])) ?>
-                            · <?= $capacidad ?> PUESTOS
+                            <?= limpiar(strtoupper($tipo_sala)) ?>
+                            · <?= $totalPuestos ?> / <?= $capacidad ?> PUESTOS
                         </span>
 
                         <span class="badge">
@@ -288,66 +239,85 @@ if ($total > 0) {
                     </div>
 
                     <h2 class="modulo-nombre">
-                        <?= htmlspecialchars($m['Nombre_Modulo']) ?>
+                        <?= limpiar($m['Nombre_Modulo']) ?>
                     </h2>
 
+                    <!-- PUESTOS: los primeros se pintan ocupados según las personas que hay -->
                     <div class="puestos">
-                        <?php foreach ($codigosPuestos as $idxPuesto => $codigoPuesto): ?>
+                        <?php foreach ($puestos as $idxPuesto => $p): ?>
                             <?php $puestoOcupado = ($idxPuesto < $jugadoresOcupados); ?>
-                            <div class="puesto <?= $puestoOcupado ? 'puesto-ocupado' : 'puesto-libre' ?>">
-                                <?= htmlspecialchars($codigoPuesto) ?>
-                                <!-- <small><?= $puestoOcupado ? ' · OCUPADO' : ' · LIBRE' ?></small> -->
-                            </div>
+
+                            <?php if (tiene_rol($ROLES_PUESTOS)): ?>
+                                <button type="button"
+                                    class="puesto puesto-movible <?= $puestoOcupado ? 'puesto-ocupado' : 'puesto-libre' ?>"
+                                    onclick="opcionesPuesto(<?= (int) $p['ID_Lugar'] ?>, <?= limpiar(json_encode($p['Codigo'])) ?>, <?= $idMod ?>)">
+                                    <?= limpiar($p['Codigo']) ?>
+                                </button>
+                            <?php else: ?>
+                                <div class="puesto <?= $puestoOcupado ? 'puesto-ocupado' : 'puesto-libre' ?>">
+                                    <?= limpiar($p['Codigo']) ?>
+                                </div>
+                            <?php endif; ?>
                         <?php endforeach; ?>
+
+                        <?php if ($totalPuestos == 0): ?>
+                            <span class="sin-puestos">Sin puestos asignados</span>
+                        <?php endif; ?>
+
+                        <!-- Añadir un puesto del inventario si queda hueco en el módulo -->
+                        <?php if (tiene_rol($ROLES_PUESTOS) && $totalPuestos < $capacidad): ?>
+                            <button type="button" class="puesto puesto-anadir" onclick="anadirPuesto(<?= $idMod ?>, <?= limpiar(json_encode($m['Nombre_Modulo'])) ?>)">+</button>
+                        <?php endif; ?>
                     </div>
 
-                    <?php if ($jugadoresOcupados > 0 && !empty($m['Fecha_Ini'])): ?>
+                    <?php if ((int) $m['jugadores_abiertos'] > 0): ?>
 
                         <div class="info">
-                            <?= $jugadoresOcupados ?> / <?= $capacidad ?> puestos ocupados · Desde las
-                            <?= htmlspecialchars(date('H:i', strtotime($m['Fecha_Ini']))) ?>
+                            <?= $jugadoresOcupados ?> / <?= $totalPuestos ?> puestos ocupados · Desde las
+                            <?= limpiar(date('H:i', strtotime($m['Fecha_Ini']))) ?>
                         </div>
 
-                        <?php foreach($ocupacionesPorModulo[$idMod] ?? [] as $grupo): ?>
-
-                        <div class="grupo-ocupacion">
-                            <strong>
-                                <?= htmlspecialchars($grupo['Nombre_Cliente']) ?>
-                            </strong>
-                            <span>
-                                <?= $grupo['Cantidad_Personas'] ?> jugadores
-                            </span>
-                        </div>
+                        <?php foreach ($grupos as $grupo): ?>
+                            <div class="grupo-ocupacion">
+                                <strong><?= limpiar($grupo['Nombre_Cliente']) ?></strong>
+                                <span><?= (int) $grupo['Cantidad_Personas'] ?> jugadores · GM: <?= limpiar($grupo['Username_Gamemaster']) ?></span>
+                            </div>
                         <?php endforeach; ?>
 
-                        <div class="info-extra">
-                            GM:
-                            <?= htmlspecialchars((string) $m['Username']) ?>
-                        </div>
+                        <?php if ($hayReserva): ?>
+                            <div class="info-extra">
+                                Reserva en curso: <?= limpiar($m['Reserva_Cliente']) ?>
+                                (<?= substr($m['Hora_Ini'], 0, 5) ?> - <?= substr($m['Hora_Fin'], 0, 5) ?>)
+                            </div>
+                        <?php else: ?>
+                            <div class="info-extra"></div>
+                        <?php endif; ?>
 
-                        <!-- <button class="btn-modulo" type="button">
-                            <a href="../controladores/liberar.php?id_modulo=<?= $idMod ?>">
-                                LIBERAR POR <?= htmlspecialchars(strtoupper((string) $m['Username'])) ?>
-                            </a>
-                        </button> -->
+                        <?php if (tiene_rol($ROLES_OPERAR)): ?>
+                            <button class="btn-modulo liberar" type="button" onclick="liberar(<?= $idMod ?>)">
+                                LIBERAR
+                            </button>
+                        <?php endif; ?>
 
-                        <button class="btn-modulo liberar" type="button"data-modulo="<?= $idMod ?>">
-                            LIBERAR POR <?= htmlspecialchars(strtoupper((string) $m['Username'])) ?>
-                        </button>
+                    <?php elseif ($hayReserva): ?>
 
-                    <?php elseif ($ocupado): ?>
-
+                        <!-- La reserva se ve como una ocupación dentro de su franja horaria -->
                         <div class="info">
-                            0 / <?= $capacidad ?> puestos ocupados · Reserva en curso
+                            <?= $jugadoresOcupados ?> / <?= $totalPuestos ?> puestos ocupados · Reserva en curso
+                        </div>
+
+                        <div class="grupo-ocupacion">
+                            <strong><?= limpiar($m['Reserva_Cliente']) ?></strong>
+                            <span><?= (int) $m['Reserva_Personas'] ?> jugadores · GM: <?= limpiar($m['Reserva_GM']) ?></span>
                         </div>
 
                         <div class="info-extra">
-                            Módulo bloqueado por reserva activa
+                            Reservado de <?= substr($m['Hora_Ini'], 0, 5) ?> a <?= substr($m['Hora_Fin'], 0, 5) ?>
                         </div>
 
                     <?php else: ?>
 
-                        <div class="info"> 0 / <?= $capacidad ?> puestos ocupados · Disponible</div>
+                        <div class="info"> 0 / <?= $totalPuestos ?> puestos ocupados · Disponible</div>
 
                         <div class="info-extra">
                             Listo para nuevos jugadores
@@ -355,7 +325,8 @@ if ($total > 0) {
 
                     <?php endif; ?>
 
-                    <?php if ($tieneHuecosLibres && !($ocupado && $jugadoresOcupados === 0)): ?>
+                    <!-- Durante una reserva el módulo queda bloqueado -->
+                    <?php if (tiene_rol($ROLES_OPERAR) && !$hayReserva && $puestosLibres > 0): ?>
                         <button
                             class="ocupar btn-evento btn-modulo"
                             type="button"
@@ -394,25 +365,20 @@ if ($total > 0) {
 
     </main>
 
+    <!-- Datos que necesitan los SweetAlert (los preparamos aquí con PHP) -->
+    <script>
+        const ocupaciones = <?= json_encode($ocupacionesPorModulo, JSON_HEX_TAG) ?>;
+        const modulosDestino = <?= json_encode($modulosDestino, JSON_HEX_TAG) ?>;
+        const inventario = <?= json_encode($inventario, JSON_HEX_TAG) ?>;
+        const volver = "detalles";
+    </script>
+
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="../js/sala_control_efectos.js"></script>
     <script src="../js/ocupar.js"></script>
     <script src="../js/liberar.js"></script>
-
-    <?php if ($mensaje !== ''): ?>
-    <script>
-        // Resultado de la última operación (ocupar), mostrado una sola vez
-        Swal.fire({
-            icon: <?= json_encode($tipo_mensaje === 'exito' ? 'success' : 'error') ?>,
-            title: <?= json_encode($mensaje) ?>,
-            toast: true,
-            position: "top-end",
-            showConfirmButton: false,
-            timer: 3000,
-            timerProgressBar: true
-        });
-    </script>
-    <?php endif; ?>
+    <script src="../js/puestos.js"></script>
+    <?php include '../includes/mensaje.php'; ?>
 
 </body>
 </html>

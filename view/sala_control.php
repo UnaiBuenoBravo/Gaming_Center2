@@ -20,27 +20,8 @@ unset($_SESSION['primer_login']);
     </head>
     <body data-primer-login= "<?php echo $primLog; ?>">
         
-        <!-- HEADER -->
-        <header class="header">
-            <a href="sala_control.php" class="logo"> <span>GAMING</span> CENTER </a>
-
-            <nav class="navegacion">
-                <a href="sala_control.php" class="activo"> Sala de control</a>
-                <a href="../view/historial.php"> Historial </a><!-- Ruta de la página de historial -->
-            </nav>
-
-            <div class="usuario">
-                <div class="datos-usuario">
-                    <small>GAMEMASTER:</small>
-                    <strong>
-                        <?= limpiar($usuario['Nombre'] . ' ' . $usuario['Apellido']) ?>
-                    </strong>
-                </div>
-
-                <!-- Botón para cerrar la sesión -->
-                <a href="../script/logout.php" class="boton-salir"> SALIR</a>
-            </div>
-        </header>
+        <!-- HEADER (común a todas las páginas) -->
+        <?php $pagina_activa = 'sala'; include '../includes/header.php'; ?>
 
         <!-- CONTENIDO PRINCIPAL -->
         <main class="contenedor">
@@ -110,9 +91,10 @@ unset($_SESSION['primer_login']);
                         $ocupados_sala = 0;
 
                         // Contamos los módulos libres y ocupados
+                        // (la capacidad son los puestos reales que hay en cada módulo)
                         foreach ($modulos_sala as $modulo) {
-                            $capacidad_sala += (int)$modulo['Capacitat'];
-                            if ($modulo['ID_Ocupacion'] !== null) {
+                            $capacidad_sala += (int)$modulo['Puestos'];
+                            if ($modulo['ocupado']) {
                                 $ocupados_sala++;
                             }
                         }
@@ -148,6 +130,11 @@ unset($_SESSION['primer_login']);
                             <span class="numero-sala"><?= str_pad($id_sala, 2, '0', STR_PAD_LEFT) ?></span>
                         </div>
 
+                        <!-- Imagen de la sala (la sube el administrador) -->
+                        <?php if (!empty($sala['Imagen'])): ?>
+                            <img class="imagen-sala" src="../<?= limpiar($sala['Imagen']) ?>" alt="<?= limpiar($sala['Nombre_Sala']) ?>">
+                        <?php endif; ?>
+
                         <h2><?= limpiar(str_replace('_', ' ', $sala['Nombre_Sala'])) ?></h2>
 
                         <p class="informacion-sala">Capacidad total: <?= $capacidad_sala ?> puestos · <?= $cantidad_modulos ?> módulos</p>
@@ -155,7 +142,7 @@ unset($_SESSION['primer_login']);
                         <!-- UN RECTÁNGULO POR CADA MÓDULO -->
                         <div class="barra-modulos">
                             <?php foreach ($modulos_sala as $modulo): ?>
-                                <?php if ($modulo['ID_Ocupacion'] !== null): ?>
+                                <?php if ($modulo['ocupado']): ?>
                                     <!-- Rosa cuando está ocupado -->
                                     <div
                                         class="modulo-barra ocupado"
@@ -199,5 +186,6 @@ unset($_SESSION['primer_login']);
         </main>
         <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
         <script src="../js/sweetalert.js"></script>
+        <?php include '../includes/mensaje.php'; ?>
     </body>
 </html>

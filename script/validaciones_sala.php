@@ -1,38 +1,9 @@
-
 <?php
 
-session_start();
-
-require_once '../includes/conexion.php';
-
-// COMPROBAMOS QUE HAYA UN usuario CONECTADO
-if (!isset($_SESSION['user']) || $_SESSION['user'] == '') {
-    header('Location: ../view/login.php');
-    exit;
-}
+// Sesión, usuario conectado, rol y función limpiar()
+require_once '../includes/sesion.php';
 
 try {
-
-    // BUSCAMOS LOS DATOS DEL usuario
-    $consulta_usuario = $pdo->prepare(
-        "SELECT ID_Usuario, Username, Nombre, Apellido, ID_Rol
-         FROM tbl_Usuario
-         WHERE Username = ?"
-    );
-
-    $consulta_usuario->execute([$_SESSION['user']]);
-
-    $usuario = $consulta_usuario->fetch(PDO::FETCH_ASSOC);
-
-    if (!$usuario) {
-        session_unset();
-        session_destroy();
-
-        header('Location: ../view/login.php');
-        exit;
-    }
-
-    $id_usuario = $usuario['ID_Usuario'];
 
     // VALIDAMOS EL FILTRO
     $filtro = $_GET['tipo'] ?? 'TODAS';
@@ -45,7 +16,7 @@ try {
     if ($filtro == 'TODAS') {
 
         $consulta_salas = $pdo->query(
-            "SELECT s.ID_Sala, s.Nombre_Sala, t.Tipo
+            "SELECT s.ID_Sala, s.Nombre_Sala, s.Imagen, t.Tipo
              FROM tbl_sala s
              INNER JOIN tbl_tipo_sala t
              ON s.ID_Tipo_Sala = t.ID_Tipo_Sala
@@ -55,7 +26,7 @@ try {
     } else {
 
         $consulta_salas = $pdo->prepare(
-            "SELECT s.ID_Sala, s.Nombre_Sala, t.Tipo
+            "SELECT s.ID_Sala, s.Nombre_Sala, s.Imagen, t.Tipo
              FROM tbl_sala s
              INNER JOIN tbl_tipo_sala t
              ON s.ID_Tipo_Sala = t.ID_Tipo_Sala
@@ -76,67 +47,56 @@ try {
     $total_salas = $consulta_total->fetchColumn();
 
     // BUSCAMOS TODOS LOS MODULOS
-    // Solo consideramos ocupaciones que todavía no han terminado.
+    // Un módulo está ocupado si tiene una ocupación abierta (Fecha_Fin IS NULL)
+    // o una reserva activa en curso (hoy y dentro de su franja horaria).
+    // Los puestos son los lugares de juego operativos que tiene asignados.
     $consulta_modulos = $pdo->query(
         "SELECT
             m.ID_Modulo,
             m.ID_Sala,
             m.Nombre_Modulo,
             c.Capacitat,
-            o.ID_Ocupacion,
-            o.Cantidad_Personas
+            (SELECT COUNT(*) FROM tbl_lugar_juego lj
+             WHERE lj.ID_Modulo = m.ID_Modulo AND lj.Estado = 'Operativo') AS Puestos,
+            (SELECT COALESCE(SUM(o.Cantidad_Personas), 0) FROM tbl_ocupacion o
+             WHERE o.ID_Modulo = m.ID_Modulo AND o.Fecha_Fin IS NULL) AS Personas_Ocupacion,
+            (SELECT r.Cantidad_Personas FROM tbl_reserva r
+             WHERE r.ID_Modulo = m.ID_Modulo AND r.Estado = 'Activa'
+             AND r.Fecha = CURDATE() AND CURTIME() BETWEEN r.Hora_Ini AND r.Hora_Fin
+             LIMIT 1) AS Personas_Reserva
 
          FROM tbl_modulo m
 
          INNER JOIN tbl_modulo_capacitat c
          ON m.ID_Capacitat = c.ID_Capacitat
 
-         LEFT JOIN (
-             SELECT
-                ID_Modulo,
-                MAX(ID_Ocupacion) AS ID_Ocupacion
-             FROM tbl_ocupacion
-             WHERE Fecha_Fin IS NULL
-             GROUP BY ID_Modulo
-         ) actual
-         ON m.ID_Modulo = actual.ID_Modulo
-
-         LEFT JOIN tbl_ocupacion o
-         ON actual.ID_Ocupacion = o.ID_Ocupacion
-
          ORDER BY m.ID_Sala, m.ID_Modulo"
     );
 
     $modulos = $consulta_modulos->fetchAll(PDO::FETCH_ASSOC);
 
-    // AGRUPAMOS LOS MODULOS POR SALA
+    // AGRUPAMOS LOS MODULOS POR SALA Y CALCULAMOS SU ESTADO
     $modulos_por_sala = [];
 
-    foreach ($modulos as $modulo) {
-
-        $id_sala = $modulo['ID_Sala'];
-
-        $modulos_por_sala[$id_sala][] = $modulo;
-    }
-
-    // ESTADISTICAS GENERALES
     $total_modulos = count($modulos);
-
     $modulos_libres = 0;
     $puestos_totales = 0;
     $puestos_ocupados = 0;
 
     foreach ($modulos as $modulo) {
 
-        $puestos_totales += (int)$modulo['Capacitat'];
+        $ocupado = ($modulo['Personas_Ocupacion'] > 0 || $modulo['Personas_Reserva'] !== null);
+        $modulo['ocupado'] = $ocupado;
 
-        if ($modulo['ID_Ocupacion'] === null) {
+        $modulos_por_sala[$modulo['ID_Sala']][] = $modulo;
 
-            $modulos_libres++;
+        // ESTADISTICAS GENERALES
+        $puestos_totales += (int) $modulo['Puestos'];
 
+        if ($ocupado) {
+            $puestos_ocupados += (int) $modulo['Personas_Ocupacion'] + (int) $modulo['Personas_Reserva'];
         } else {
-
-            $puestos_ocupados += (int)$modulo['Cantidad_Personas'];
+            $modulos_libres++;
         }
     }
 
@@ -155,16 +115,6 @@ try {
     error_log('Error en Sala de control: ' . $e->getMessage());
 
     die('No se han podido cargar los datos de Sala de control.');
-}
-
-// LIMPIAMOS LOS DATOS ANTES DE MOSTRARLOS
-function limpiar($dato) {
-
-    return htmlspecialchars(
-        (string)$dato,
-        ENT_QUOTES,
-        'UTF-8'
-    );
 }
 
 ?>
