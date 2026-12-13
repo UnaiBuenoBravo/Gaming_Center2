@@ -1,5 +1,3 @@
-
-
 USE Gaming_Center_2;
 
 -- 1) ROLES
@@ -91,9 +89,13 @@ INSERT INTO tbl_modulo (Nombre_Modulo, ID_Sala, ID_Capacitat) VALUES
 ('Lake_Darmian'          , 9, 5),
 ('Rabac_Island'          , 9, 5);
 
--- 7) LUGARES DE JUEGO (INVENTARIO)
+-- 7) LUGARES DE JUEGO (INVENTARIO) - un solo INSERT
 -- Cada modulo empieza con algunos puestos y tiene hueco hasta 5 (su capacidad).
 -- ID_Modulo NULL = en inventario (almacen); Averiado = fuera de produccion.
+-- IDs 1..83  = puestos asignados a modulos.
+-- IDs 84..90 = PC-041, PC-042, PC-043, SIM-027, SIM-028, SIM-029, VIP-018
+--              (coinciden con los ID que usa el historial de lugares, punto 11).
+-- IDs 91..103 = PC-044 a PC-056 (stock del almacen).
 -- Inventario libre: 15 PC (PC-041, PC-042 y PC-044 a PC-056), SIM-027, SIM-028, VIP-018.
 -- Averiados: PC-043, SIM-029.
 INSERT INTO tbl_lugar_juego (Codigo, Descripcion, Estado, ID_Modulo) VALUES
@@ -212,22 +214,17 @@ INSERT INTO tbl_lugar_juego (Codigo, Descripcion, Estado, ID_Modulo) VALUES
 ('VIP-015', 'Puesto VIP', 'Operativo', 33),
 
 ('VIP-016', 'Puesto VIP', 'Operativo', 34),
-('VIP-017', 'Puesto VIP', 'Operativo', 34);
+('VIP-017', 'Puesto VIP', 'Operativo', 34),
 
--- 7b) INVENTARIO LIBRE Y AVERIADOS (los que indica el comentario de arriba)
--- ID 84..90 -> coinciden con los ID que usa el historial de lugares (punto 11)
-INSERT INTO tbl_lugar_juego (Codigo, Descripcion, Estado, ID_Modulo) VALUES
+-- Inventario libre y averiados (ID 84..90)
 ('PC-041', 'PC gaming', 'Operativo', NULL),
 ('PC-042', 'PC gaming', 'Operativo', NULL),
 ('PC-043', 'PC gaming', 'Averiado', NULL),
 ('SIM-027', 'Simulador', 'Operativo', NULL),
 ('SIM-028', 'Simulador', 'Operativo', NULL),
 ('SIM-029', 'Simulador', 'Averiado', NULL),
-('VIP-018', 'Puesto VIP', 'Operativo', NULL);
+('VIP-018', 'Puesto VIP', 'Operativo', NULL),
 
--- 7c) STOCK DEL ALMACEN: PC operativos guardados (retirados, sin modulo) para poner donde hagan falta
--- Con PC-041 y PC-042 hacen 15 PC libres en el inventario
-INSERT INTO tbl_lugar_juego (Codigo, Descripcion, Estado, ID_Modulo) VALUES
 ('PC-044', 'PC gaming', 'Operativo', NULL),
 ('PC-045', 'PC gaming', 'Operativo', NULL),
 ('PC-046', 'PC gaming', 'Operativo', NULL),
