@@ -14,7 +14,7 @@ Aplicación web (PHP + PDO + MySQL) para gestionar un centro gaming: salas, mód
 |---|---|---|---|---|---|---|
 | Administrador | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
 | Gerente | ✔ | ✔ | ✔ | ✔ | | |
-| Gamemaster | ✔ | ✔ | ✔ | ✔ | | |
+| Gamemaster | ✔ | ✔ | ✔ | ✔ | ✔ (no repara) | |
 | Mantenimiento | ✔ | | | ✔ | ✔ | |
 
 ## Estructura
@@ -42,5 +42,6 @@ img/salas/     imágenes que sube el administrador para cada sala
 - Los listados de gestión se filtran por varios campos a la vez (se suman con AND).
 - Una **reserva** bloquea un módulo un día y una franja horaria. Se comprueba que no se solape con otra, que no sea en el pasado y que haya puestos suficientes. Mientras dura, el módulo se ve **OCUPADO**.
 - Los **puestos no se crean de la nada**: un módulo solo puede tener puestos que existan en el inventario y del mismo tipo (PC, SIM, VIP), sin pasar de su capacidad.
+- El **gamemaster** gestiona los puestos como el administrador: los pone desde el inventario (filtro "Disponibles", botón "+" en la sala o ASIGNAR en *Puestos*), los mueve entre módulos, los retira al inventario y los envía a mantenimiento (averiado). **Reparar** queda para mantenimiento y el administrador. El gerente solo puede añadir puestos del inventario.
 - Un puesto **averiado** sale de producción (vuelve al inventario como Averiado). Cuando se repara queda Operativo en el inventario y se puede poner en cualquier módulo.
 - Cada movimiento de un puesto se guarda en `tbl_historial_lugar`, y cada login/logout en `tbl_log`.

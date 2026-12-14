@@ -15,7 +15,7 @@ $pagina_activa = $pagina_activa ?? '';
 
         <a href="../view/historial.php" class="<?= $pagina_activa == 'historial' ? 'activo' : '' ?>">Historial</a>
 
-        <?php if (tiene_rol($ROLES_PUESTOS)): ?>
+        <?php if (tiene_rol($ROLES_ASIGNAR)): ?>
             <a href="../view/admin_puestos.php" class="<?= $pagina_activa == 'puestos' ? 'activo' : '' ?>">Puestos</a>
         <?php endif; ?>
 

@@ -1,5 +1,8 @@
 <?php
-// MOVIMIENTOS DE PUESTOS (administrador y mantenimiento)
+// MOVIMIENTOS DE PUESTOS
+// - asignar (añadir un puesto libre del inventario a un módulo): administrador, gamemaster, gerente y mantenimiento.
+// - mover, retirar y averiar (enviar a mantenimiento): administrador, gamemaster y mantenimiento.
+// - reparar: solo administrador y mantenimiento (es su trabajo arreglarlo).
 // accion: asignar (inventario -> módulo), mover (módulo -> módulo), retirar (módulo -> inventario),
 //         averiar (fuera de producción) y reparar (vuelve al inventario operativo)
 // Cada cambio se guarda en tbl_historial_lugar.
@@ -7,7 +10,7 @@
 require_once '../includes/sesion.php';
 require_once '../includes/funciones.php';
 
-solo_roles($ROLES_PUESTOS);
+solo_roles($ROLES_ASIGNAR);
 
 // página a la que volvemos
 $pagina = '../view/admin_puestos.php';
@@ -26,6 +29,15 @@ $idDestino = $_POST['id_destino'] ?? '';
 
 if (!in_array($accion, ['asignar', 'mover', 'retirar', 'averiar', 'reparar']) || !is_numeric($idLugar)) {
     volver_con_mensaje($pagina, 'Datos no válidos.');
+}
+
+// El gerente solo puede ASIGNAR (inventario -> módulo)
+if ($accion != 'asignar' && !tiene_rol($ROLES_PUESTOS)) {
+    volver_con_mensaje($pagina, 'No tienes permiso para mover, retirar o averiar puestos.');
+}
+// Reparar es cosa de mantenimiento (o del administrador)
+if ($accion == 'reparar' && !tiene_rol($ROLES_REPARAR)) {
+    volver_con_mensaje($pagina, 'Solo mantenimiento (o el administrador) puede marcar un puesto como reparado.');
 }
 
 try {

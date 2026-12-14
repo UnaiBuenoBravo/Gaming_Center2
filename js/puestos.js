@@ -1,4 +1,8 @@
-// GESTIÓN DE PUESTOS (administrador y mantenimiento)
+// GESTIÓN DE PUESTOS
+// anadirPuesto / asignarPuesto: administrador, gamemaster, gerente y mantenimiento
+// opcionesPuesto / averiarPuesto: administrador, gamemaster y mantenimiento
+// repararPuesto: administrador y mantenimiento
+// (el controlador mover_puesto.php vuelve a comprobar siempre el rol)
 // Usa los datos que prepara PHP en la página:
 //   modulosDestino -> módulos con ID_Modulo, Nombre_Modulo, Nombre_Sala, Tipo, Capacitat y Puestos
 //   inventario     -> puestos operativos sin módulo (ID_Lugar, Codigo)

@@ -97,11 +97,12 @@ try {
         $puestosPorModulo[(int) $fp['ID_Modulo']][] = $fp;
     }
 
-    // DATOS PARA MOVER PUESTOS (solo administrador y mantenimiento)
+    // DATOS PARA AÑADIR Y MOVER PUESTOS
+    // (añadir desde el inventario: también gamemaster y gerente; mover/retirar/averiar: admin y mantenimiento)
     $modulosDestino = [];
     $inventario = [];
 
-    if (tiene_rol($ROLES_PUESTOS)) {
+    if (tiene_rol($ROLES_ASIGNAR)) {
         // Módulos del mismo tipo (de cualquier sala) con sus puestos y capacidad
         $stmtDestino = $pdo->prepare("
             SELECT m.ID_Modulo, m.Nombre_Modulo, s.Nombre_Sala, ts.Tipo, mc.Capacitat,
@@ -196,6 +197,8 @@ if ($total > 0) {
 
         <?php if (tiene_rol($ROLES_PUESTOS)): ?>
             <p class="ayuda-puestos">Pulsa sobre un puesto para moverlo a otro módulo, retirarlo al inventario o marcarlo como averiado.</p>
+        <?php elseif (tiene_rol($ROLES_ASIGNAR)): ?>
+            <p class="ayuda-puestos">Si llega un grupo más grande que un módulo, pulsa "+" para añadirle un puesto libre del inventario.</p>
         <?php endif; ?>
 
         <?php if (count($modulos) == 0): ?>
@@ -265,7 +268,7 @@ if ($total > 0) {
                         <?php endif; ?>
 
                         <!-- Añadir un puesto del inventario si queda hueco en el módulo -->
-                        <?php if (tiene_rol($ROLES_PUESTOS) && $totalPuestos < $capacidad): ?>
+                        <?php if (tiene_rol($ROLES_ASIGNAR) && $totalPuestos < $capacidad): ?>
                             <button type="button" class="puesto puesto-anadir" onclick="anadirPuesto(<?= $idMod ?>, <?= limpiar(json_encode($m['Nombre_Modulo'])) ?>)">+</button>
                         <?php endif; ?>
                     </div>

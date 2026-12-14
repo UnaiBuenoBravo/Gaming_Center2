@@ -2,11 +2,15 @@
 // INVENTARIO DE PUESTOS (lugares de juego)
 // Administrador: CRUD completo + movimientos.
 // Mantenimiento: movimientos (asignar, mover, retirar, averiado y reparado).
+// Gamemaster: movimientos (asignar, mover, retirar y enviar a mantenimiento), pero no reparar.
+// Gerente: ve el inventario y solo puede ASIGNAR un puesto libre a un módulo.
 require_once '../includes/sesion.php';
 
-solo_roles($ROLES_PUESTOS);
+solo_roles($ROLES_ASIGNAR);
 
 $esAdmin = tiene_rol($ROLES_ADMIN);
+$puedeMover = tiene_rol($ROLES_PUESTOS);    // mover, retirar y averiado
+$puedeReparar = tiene_rol($ROLES_REPARAR); // reparado
 
 // FILTROS (se suman entre ellos con AND)
 $filtroTexto = trim($_GET['texto'] ?? '');
@@ -36,6 +40,10 @@ if ($filtroUbicacion == 'inventario') {
 }
 if ($filtroUbicacion == 'modulo') {
     $condiciones[] = "lj.ID_Modulo IS NOT NULL";
+}
+// Disponibles = en el inventario (sin módulo) y operativos: los que se pueden añadir a un módulo
+if ($filtroUbicacion == 'disponible') {
+    $condiciones[] = "lj.ID_Modulo IS NULL AND lj.Estado = 'Operativo'";
 }
 if ($filtroSala > 0) {
     $condiciones[] = "m.ID_Sala = ?";
@@ -162,6 +170,7 @@ try {
                     <label for="f-ubicacion">Ubicación</label>
                     <select id="f-ubicacion" name="ubicacion">
                         <option value="">Todas</option>
+                        <option value="disponible" <?= $filtroUbicacion == 'disponible' ? 'selected' : '' ?>>Disponibles (inventario y operativos)</option>
                         <option value="inventario" <?= $filtroUbicacion == 'inventario' ? 'selected' : '' ?>>Inventario</option>
                         <option value="modulo" <?= $filtroUbicacion == 'modulo' ? 'selected' : '' ?>>En un módulo</option>
                     </select>
@@ -237,12 +246,21 @@ try {
                             <td>
                                 <div class="acciones">
                                     <?php if ($p['ID_Modulo'] !== null): ?>
-                                        <button class="btn" type="button" onclick="opcionesPuesto(<?= $p['ID_Lugar'] ?>, <?= $codigoJs ?>, <?= $p['ID_Modulo'] ?>)">MOVER / RETIRAR</button>
+                                        <?php if ($puedeMover): ?>
+                                            <button class="btn" type="button" onclick="opcionesPuesto(<?= $p['ID_Lugar'] ?>, <?= $codigoJs ?>, <?= $p['ID_Modulo'] ?>)">MOVER / RETIRAR</button>
+                                        <?php else: ?>
+                                            <span class="estado estado-gris">ASIGNADO</span>
+                                        <?php endif; ?>
                                     <?php elseif ($p['Estado'] == 'Operativo'): ?>
+                                        <!-- Disponible: cualquiera que atienda clientes puede añadirlo a un módulo -->
                                         <button class="btn" type="button" onclick="asignarPuesto(<?= $p['ID_Lugar'] ?>, <?= $codigoJs ?>)">ASIGNAR</button>
-                                        <button class="btn btn-borrar" type="button" onclick="averiarPuesto(<?= $p['ID_Lugar'] ?>, <?= $codigoJs ?>)">AVERIADO</button>
-                                    <?php else: ?>
+                                        <?php if ($puedeMover): ?>
+                                            <button class="btn btn-borrar" type="button" onclick="averiarPuesto(<?= $p['ID_Lugar'] ?>, <?= $codigoJs ?>)">AVERIADO</button>
+                                        <?php endif; ?>
+                                    <?php elseif ($puedeReparar): ?>
                                         <button class="btn" type="button" onclick="repararPuesto(<?= $p['ID_Lugar'] ?>, <?= $codigoJs ?>)">REPARADO</button>
+                                    <?php else: ?>
+                                        <span class="estado estado-gris">EN MANTENIMIENTO</span>
                                     <?php endif; ?>
                                 </div>
                             </td>

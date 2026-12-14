@@ -65,6 +65,8 @@ function volver_con_mensaje($pagina, $mensaje, $tipo = 'error') {
 
 // ROLES QUE PUEDEN HACER CADA COSA
 $ROLES_OPERAR = ['Administrador', 'Gerente', 'Gamemaster'];   // ocupar, liberar y reservar
-$ROLES_PUESTOS = ['Administrador', 'Mantenimiento'];          // mover, retirar, averías
+$ROLES_PUESTOS = ['Administrador', 'Gamemaster', 'Mantenimiento']; // poner, mover, retirar y enviar a mantenimiento (averiado)
+$ROLES_REPARAR = ['Administrador', 'Mantenimiento'];          // marcar un puesto averiado como reparado
+$ROLES_ASIGNAR = ['Administrador', 'Gerente', 'Gamemaster', 'Mantenimiento']; // ver el inventario y añadir un puesto libre a un módulo
 $ROLES_ADMIN = ['Administrador'];                              // CRUD de usuarios y recursos
 ?>
