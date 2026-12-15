@@ -3,6 +3,8 @@
 // y los que tienen "form-eliminar" antes de borrar (DELETE).
 // El texto de la pregunta sale del atributo data-texto del formulario.
 
+// e.preventDefault() para el envío normal del formulario; solo se envía (form.submit()) si en el
+// SweetAlert se pulsa 'Sí'. form.dataset.texto lee el atributo data-texto="..." del <form>.
 function confirmarCambio(e) {
     e.preventDefault();
     const form = e.currentTarget;

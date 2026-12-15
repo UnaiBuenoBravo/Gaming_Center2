@@ -59,6 +59,7 @@ try {
     }
 
     // Si sacamos el puesto de un módulo, no pueden quedar menos puestos que personas jugando
+    // Si quitamos un puesto de un módulo con gente, comprobamos que sigan cabiendo: puestos que quedan (puestos - 1) >= personas.
     if ($origen && in_array($accion, ['mover', 'retirar', 'averiar'])) {
         $personas = personas_en_modulo($pdo, $origen['ID_Modulo']);
         $puestos = puestos_modulo($pdo, $origen['ID_Modulo']);
@@ -90,6 +91,8 @@ try {
             volver_con_mensaje($pagina, $codigo . ' ya está en ' . $destino['Nombre_Modulo'] . '.');
         }
         // Un PC va a módulos de PC, un SIM a módulos de SIM...
+        // El tipo del puesto se saca del código: 'PC-012' empieza por 'PC-'. strpos devuelve 0 si empieza así
+        // (por eso se compara con !== 0: si no está devuelve false, y false == 0 sería true con dos iguales).
         if (strpos($codigo, $destino['Tipo'] . '-') !== 0) {
             volver_con_mensaje($pagina, $codigo . ' no es del tipo ' . $destino['Tipo'] . '.');
         }

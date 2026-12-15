@@ -18,6 +18,8 @@ function formulario(e) {
         confirmButtonText: "Enviar",
         cancelButtonText: "Cancelar",
         focusConfirm: false,
+        // preConfirm se ejecuta al pulsar 'Enviar'. Si hay error, showValidationMessage lo enseña dentro del SweetAlert
+        // y return false deja la ventana abierta. Si está bien, se envía el <form> que hay dentro del html del SweetAlert.
         preConfirm: () => {
             const nombre = document.getElementById("nombre").value.trim();
             const personasRaw = document.getElementById("personas").value.trim();

@@ -14,6 +14,8 @@ if (!isset($_SESSION['user']) || $_SESSION['user'] == '') {
     exit();
 }
 
+// En la sesión solo guardamos el Username ($_SESSION['user']).
+// En cada página volvemos a leer el usuario con su rol: si el admin le cambia el rol o lo borra, se nota al momento.
 $consulta_usuario = $pdo->prepare(
     "SELECT u.ID_Usuario, u.Username, u.Nombre, u.Apellido, u.ID_Rol, r.Nombre_Rol
      FROM tbl_usuario u
@@ -41,6 +43,7 @@ function limpiar($dato) {
 
 // Devuelve true si el usuario conectado tiene alguno de los roles
 function tiene_rol($roles) {
+    // 'global' deja usar dentro de la función la variable $rol que se creó fuera (arriba, al leer el usuario).
     global $rol;
     return in_array($rol, $roles);
 }
@@ -64,6 +67,10 @@ function volver_con_mensaje($pagina, $mensaje, $tipo = 'error') {
 }
 
 // ROLES QUE PUEDEN HACER CADA COSA
+// Cada array es una lista de roles. En las páginas se usa así:
+//   solo_roles($ROLES_ADMIN);            -> si no tiene el rol, lo echa a la sala de control
+//   if (tiene_rol($ROLES_OPERAR)) {...}  -> para enseñar u ocultar botones o enlaces
+// Para dar un permiso a otro rol basta con añadir su nombre (igual que en tbl_rol) al array.
 $ROLES_OPERAR = ['Administrador', 'Gerente', 'Gamemaster'];   // ocupar, liberar y reservar
 $ROLES_PUESTOS = ['Administrador', 'Gamemaster', 'Mantenimiento']; // poner, mover, retirar y enviar a mantenimiento (averiado)
 $ROLES_REPARAR = ['Administrador', 'Mantenimiento'];          // marcar un puesto averiado como reparado

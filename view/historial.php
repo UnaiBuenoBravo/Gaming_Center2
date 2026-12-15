@@ -31,6 +31,7 @@ try {
     // Salas filtradas por tipo si se ha seleccionado un tipo
     $sqlSalas = "SELECT ID_Sala, Nombre_Sala FROM tbl_sala";
     if ($filtroTipo > 0) {
+        // Aquí se concatena sin ? porque $filtroTipo ya es un número seguro: arriba se hizo (int) $_GET['tipo'].
         $sqlSalas .= " WHERE ID_Tipo_Sala = " . $filtroTipo;
     }
     $sala = $pdo->query($sqlSalas . " ORDER BY Nombre_Sala")->fetchAll(PDO::FETCH_ASSOC);
@@ -67,6 +68,7 @@ try {
         $usuarios = $pdo->query("SELECT DISTINCT Username_Gamemaster FROM tbl_ocupacion ORDER BY Username_Gamemaster")->fetchAll(PDO::FETCH_COLUMN);
 
         // Gráfico: ocupaciones por tipo de sala
+        // FETCH_KEY_PAIR devuelve un array clave => valor con las 2 columnas: ['PC' => 12, 'SIM' => 5, 'VIP' => 3].
         $grafico = $pdo->query("SELECT ts.Tipo, COUNT(*) AS Total FROM tbl_ocupacion o
                 INNER JOIN tbl_modulo m ON o.ID_Modulo = m.ID_Modulo
                 INNER JOIN tbl_sala s ON m.ID_Sala = s.ID_Sala
@@ -436,6 +438,7 @@ $subtitulos = [
                     labels: ['PC', 'SIM', 'VIP'],
                     datasets: [{
                         label: 'Cantidad de Ocupaciones',
+                        // PHP escribe los números directamente dentro del JavaScript de Chart.js (?? 0 por si un tipo no tiene ocupaciones).
                         data: [<?= (int) ($grafico['PC'] ?? 0) ?>, <?= (int) ($grafico['SIM'] ?? 0) ?>, <?= (int) ($grafico['VIP'] ?? 0) ?>],
                         borderWidth: 1
                     }]

@@ -18,6 +18,8 @@ $accion = $_POST['accion'] ?? '';
 
 // Comprueba que una reserva sea viable. Devuelve el error o '' si está bien.
 // $idReserva = la que se está editando (para no chocar consigo misma), 0 si es nueva.
+// Se usa al CREAR (con $idReserva = 0) y al EDITAR (con el ID de la reserva).
+// Devuelve un texto con el error, o '' si todo está bien. Así el mismo código valida las dos acciones.
 function comprobar_reserva($pdo, $idModulo, $fecha, $horaIni, $horaFin, $cliente, $personas, $idReserva) {
 
     // 1) Datos del formulario
@@ -41,6 +43,7 @@ function comprobar_reserva($pdo, $idModulo, $fecha, $horaIni, $horaFin, $cliente
 
     // 2) No se puede reservar en el pasado
     //    (una reserva nueva tiene que empezar más tarde; al editar basta con que no haya terminado)
+    // strtotime('2026-12-15 18:00') convierte fecha+hora a segundos; time() son los segundos de ahora. Así se comparan.
     if ($idReserva == 0 && strtotime($fecha . ' ' . $horaIni) <= time()) {
         return 'La reserva tiene que empezar más tarde que ahora.';
     }
@@ -62,6 +65,8 @@ function comprobar_reserva($pdo, $idModulo, $fecha, $horaIni, $horaFin, $cliente
     // 4) Que no se solape con otra reserva activa del mismo módulo ese día
     //    (se solapan si una empieza antes de que acabe la otra y acaba después de que empiece)
     $consulta = $pdo->prepare(
+        // Ejemplo de solape: existe 17:00-19:00 y piden 18:00-20:00 -> 17:00 < 20:00 y 19:00 > 18:00 => chocan.
+        // ID_Reserva <> ? sirve para que, al editar, la reserva no choque consigo misma (al crear se pasa 0).
         "SELECT Nombre_Cliente, Hora_Ini, Hora_Fin FROM tbl_reserva
          WHERE ID_Modulo = ? AND Fecha = ? AND Estado = 'Activa'
          AND Hora_Ini < ? AND Hora_Fin > ? AND ID_Reserva <> ?
@@ -82,6 +87,7 @@ function comprobar_reserva($pdo, $idModulo, $fecha, $horaIni, $horaFin, $cliente
 // Datos que llegan del formulario (crear y editar)
 $idModulo = $_POST['modulo'] ?? '';
 $fecha = $_POST['fecha'] ?? '';
+// substr(..., 0, 5) se queda con 'HH:MM' (el input time a veces envía segundos). En la BBDD se guarda con ':00'.
 $horaIni = substr($_POST['hora_ini'] ?? '', 0, 5);
 $horaFin = substr($_POST['hora_fin'] ?? '', 0, 5);
 $cliente = trim($_POST['cliente'] ?? '');

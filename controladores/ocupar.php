@@ -27,6 +27,9 @@ if (!is_numeric($idModulo) || !is_numeric($jugadores) || (int) $jugadores < 1) {
     $jugadores = (int) $jugadores;
 
     try {
+        // TRANSACCIÓN: todo lo de dentro se guarda junto (commit) o no se guarda nada (rollBack).
+        // FOR UPDATE bloquea las filas leídas hasta el commit: si dos gamemasters ocupan a la vez el mismo módulo,
+        // el segundo espera y luego ve los puestos que ya ha cogido el primero (no se pasan de los puestos).
         $pdo->beginTransaction();
 
         $consulta = $pdo->prepare('
@@ -59,6 +62,7 @@ if (!is_numeric($idModulo) || !is_numeric($jugadores) || (int) $jugadores < 1) {
             ');
             $consulta->execute([':id_modulo' => $idModulo]);
             $puestosOcupados = (int) $consulta->fetchColumn();
+            // max(0, ...) evita números negativos si hubiera más personas que puestos (por ejemplo tras retirar un puesto).
             $puestosLibres   = max(0, $puestosTotales - $puestosOcupados);
 
             if ($puestosLibres <= 0) {

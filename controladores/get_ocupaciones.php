@@ -1,5 +1,7 @@
 <?php
 
+// OJO: este fichero NO se usa en ninguna página (devuelve JSON, era para AJAX).
+// Los grupos de cada módulo se pasan ahora desde PHP en detalles_sala.php (const ocupaciones = ...).
 session_start();
 require_once '../includes/conexion.php';
 

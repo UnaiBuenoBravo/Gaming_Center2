@@ -109,6 +109,7 @@ try {
             volver_con_mensaje($pagina, $actual['Nombre_Modulo'] . ' está ocupado ahora mismo. Libéralo antes de eliminarlo.');
         }
 
+        // Transacción: si falla cualquiera de los 3 pasos se deshace todo (rollBack en el catch) y no queda nada a medias.
         $pdo->beginTransaction();
 
         // 1) Sus puestos vuelven al inventario (y lo apuntamos en el historial)

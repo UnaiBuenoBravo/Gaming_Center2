@@ -143,6 +143,8 @@ try {
                         <?php $form = 'editar_' . $u['ID_Usuario']; ?>
                         <tr>
                             <td class="sala-celda"><?= limpiar($u['Username']) ?></td>
+                            <!-- El atributo form="editar_X" une este input al <form id="editar_X"> de la columna Acciones, -->
+                            <!-- aunque esté en otra celda de la tabla. Así cada fila es un formulario de edición. -->
                             <td><input type="text" name="nombre" form="<?= $form ?>" value="<?= limpiar($u['Nombre']) ?>" maxlength="30" required></td>
                             <td><input type="text" name="apellido" form="<?= $form ?>" value="<?= limpiar($u['Apellido']) ?>" maxlength="40" required></td>
                             <td>

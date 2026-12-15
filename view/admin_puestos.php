@@ -67,6 +67,7 @@ try {
     $puestos = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     // Resumen del inventario
+    // Truco de MySQL: una condición vale 1 si se cumple y 0 si no, así SUM(condición) cuenta las filas que la cumplen.
     $resumen = $pdo->query("SELECT
             SUM(ID_Modulo IS NOT NULL) AS En_Modulo,
             SUM(ID_Modulo IS NULL AND Estado = 'Operativo') AS Libres,

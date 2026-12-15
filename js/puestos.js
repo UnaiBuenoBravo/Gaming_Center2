@@ -9,6 +9,8 @@
 //   volver         -> página a la que vuelve el controlador ("detalles" o "puestos")
 
 // Crea un formulario oculto y lo envía al controlador
+// SIN AJAX: creamos un <form> invisible con inputs hidden y lo enviamos por POST. La página se recarga
+// y el controlador nos devuelve con el mensaje de SweetAlert (igual que un formulario normal).
 function enviarPuesto(accion, idLugar, idDestino) {
     const form = document.createElement("form");
     form.method = "POST";
@@ -26,6 +28,7 @@ function enviarPuesto(accion, idLugar, idDestino) {
 function destinosPosibles(codigo, idModuloActual) {
     const opciones = {};
     modulosDestino.forEach(m => {
+        // startsWith: 'PC-012'.startsWith('PC-') es true -> el puesto es del mismo tipo que el módulo.
         const mismoTipo = codigo.startsWith(m.Tipo + "-");
         const hayHueco = parseInt(m.Puestos) < parseInt(m.Capacitat);
         if (mismoTipo && hayHueco && m.ID_Modulo != idModuloActual) {
@@ -60,6 +63,7 @@ function opcionesPuesto(idLugar, codigo, idModuloActual) {
             return;
         }
         const valor = resultado.value;
+        // Las opciones del select tienen valor 'mover-ID', 'retirar' o 'averiar'. replace quita 'mover-' y queda el ID del módulo.
         if (valor.startsWith("mover-")) {
             enviarPuesto("mover", idLugar, valor.replace("mover-", ""));
         } else {

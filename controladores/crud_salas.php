@@ -44,6 +44,9 @@ function validar_sala($pdo, $nombre, $idTipo, $idZona, $idSala) {
 
 // Sube la imagen si se ha enviado una.
 // Devuelve la ruta ("img/salas/...") , '' si no se ha subido nada, o false si hay error.
+// $_FILES['imagen'] lo rellena PHP cuando el <form> tiene enctype="multipart/form-data" y un <input type="file" name="imagen">.
+//   ['error'] = 0 si ha ido bien (UPLOAD_ERR_OK), 4 si no se eligió archivo (UPLOAD_ERR_NO_FILE)
+//   ['tmp_name'] = archivo temporal que hay que mover a nuestra carpeta con move_uploaded_file()
 function subir_imagen($idSala) {
     if (!isset($_FILES['imagen']) || $_FILES['imagen']['error'] == UPLOAD_ERR_NO_FILE) {
         return '';

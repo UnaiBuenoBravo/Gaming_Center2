@@ -47,6 +47,9 @@ if ($filtroEstado == 'cancelada') {
 }
 
 try {
+    // CASE calcula la situación de cada reserva con la hora actual (no se guarda en la BBDD):
+    //   Cancelada -> 'cancelada' | aún no ha empezado -> 'pendiente' | ya terminó -> 'finalizada' | si no -> 'curso'
+    // TIMESTAMP(Fecha, Hora) junta el día y la hora en un DATETIME para compararlo con NOW().
     $sql = "SELECT r.*, m.Nombre_Modulo, s.Nombre_Sala, ts.Tipo,
                 CASE
                     WHEN r.Estado = 'Cancelada' THEN 'cancelada'
@@ -60,6 +63,8 @@ try {
             INNER JOIN tbl_tipo_sala ts ON s.ID_Tipo_Sala = ts.ID_Tipo_Sala";
 
     if (count($condiciones) > 0) {
+        // implode junta las condiciones con AND: ['r.Fecha = ?', 'm.ID_Sala = ?'] => 'r.Fecha = ? AND m.ID_Sala = ?'.
+        // Los valores van en $parametros en el MISMO orden que los ? (consulta preparada, sin inyección SQL).
         $sql .= " WHERE " . implode(" AND ", $condiciones);
     }
     $sql .= " ORDER BY r.Fecha DESC, r.Hora_Ini DESC";
@@ -259,6 +264,7 @@ $situaciones = [
                                     <!-- El administrador puede editar y eliminar cualquier reserva -->
                                     <?php if (tiene_rol($ROLES_ADMIN)): ?>
                                         <?php if (in_array($r['Situacion'], ['pendiente', 'curso'])): ?>
+                                            <!-- Pasamos la fila entera a JS con json_encode; limpiar() escapa las comillas para que no rompan el onclick="...". -->
                                             <button class="btn" type="button" onclick="editarReserva(<?= limpiar(json_encode($r)) ?>)">EDITAR</button>
                                         <?php endif; ?>
 

@@ -36,6 +36,9 @@ try {
         }
 
         // Siguiente número libre del tipo: PC-043 -> PC-044
+        // SUBSTRING_INDEX('PC-043', '-', -1) = '043' (lo que hay después del último guion).
+        // CAST(... AS UNSIGNED) lo pasa a número (43) para que MAX funcione bien (como texto '9' > '10').
+        // str_pad(44, 3, '0', STR_PAD_LEFT) = '044' -> código nuevo 'PC-044'.
         $consulta = $pdo->prepare("SELECT MAX(CAST(SUBSTRING_INDEX(Codigo, '-', -1) AS UNSIGNED)) FROM tbl_lugar_juego WHERE Codigo LIKE ?");
         $consulta->execute([$tipo . '-%']);
         $numero = (int) $consulta->fetchColumn() + 1;
@@ -67,6 +70,7 @@ try {
     if ($accion == 'editar') {
 
         // Formato TIPO-NÚMERO, por ejemplo PC-012
+        // preg_match guarda en $partes lo que hay entre paréntesis: con 'PC-012' => $partes[1] = 'PC'.
         if (!preg_match('/^([A-Z]+)-[0-9]+$/', $codigo, $partes) || !in_array($partes[1], $tipos)) {
             volver_con_mensaje($pagina, 'El código debe ser TIPO-NÚMERO, por ejemplo PC-012 (tipos: ' . implode(', ', $tipos) . ').');
         }

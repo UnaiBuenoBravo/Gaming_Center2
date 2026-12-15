@@ -31,6 +31,7 @@ if (!is_numeric($idOcupacion)) {
 
         if (!$ocupacion) {
             $mensaje = 'El módulo ya está libre.';
+        // Se pasa a (int) los dos lados porque !== compara también el tipo (de la BBDD llega como texto).
         } elseif ((int) $ocupacion['ID_Gamemaster'] !== (int) $idGamemaster && !tiene_rol($ROLES_ADMIN)) {
             // solo puede liberar el gamemaster que ocupó el módulo (el administrador puede liberar cualquiera)
             $mensaje = 'Solo el gamemaster que ocupó el módulo (o el administrador) puede liberarlo.';

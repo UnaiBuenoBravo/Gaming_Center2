@@ -40,6 +40,7 @@ function editarReserva(reserva) {
         confirmButtonText: "Guardar cambios",
         cancelButtonText: "Cancelar",
         focusConfirm: false,
+        // didOpen se ejecuta cuando el SweetAlert ya está pintado: aquí ya existen los inputs y les podemos dar valor.
         didOpen: () => {
             // El nombre se pone aquí para que no se rompa el HTML si lleva comillas
             document.getElementById("r-cliente").value = reserva.Nombre_Cliente;

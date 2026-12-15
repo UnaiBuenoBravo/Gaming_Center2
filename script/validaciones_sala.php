@@ -50,6 +50,10 @@ try {
     // Un módulo está ocupado si tiene una ocupación abierta (Fecha_Fin IS NULL)
     // o una reserva activa en curso (hoy y dentro de su franja horaria).
     // Los puestos son los lugares de juego operativos que tiene asignados.
+    // SUBCONSULTAS en el SELECT: por cada módulo (m) se calcula una columna extra.
+    //   Puestos            -> cuántos puestos operativos tiene el módulo
+    //   Personas_Ocupacion -> personas de las ocupaciones abiertas (Fecha_Fin IS NULL). COALESCE(...,0) cambia NULL por 0
+    //   Personas_Reserva   -> personas de la reserva en curso ahora mismo, o NULL si no hay
     $consulta_modulos = $pdo->query(
         "SELECT
             m.ID_Modulo,
@@ -88,6 +92,7 @@ try {
         $ocupado = ($modulo['Personas_Ocupacion'] > 0 || $modulo['Personas_Reserva'] !== null);
         $modulo['ocupado'] = $ocupado;
 
+        // Array agrupado: $modulos_por_sala[ID_Sala] = lista de módulos de esa sala. El [] del final añade al final de la lista.
         $modulos_por_sala[$modulo['ID_Sala']][] = $modulo;
 
         // ESTADISTICAS GENERALES

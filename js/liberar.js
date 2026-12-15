@@ -26,6 +26,7 @@ function liberar(idModulo) {
         cancelButtonText: "Cancelar"
     }).then((resultado) => {
         if (resultado.isConfirmed) {
+            // Navegamos al controlador por GET con el ID elegido (como pulsar un enlace). El controlador libera y vuelve a la sala.
             window.location = "../controladores/liberar.php?id_ocupacion=" + resultado.value;
         }
     });

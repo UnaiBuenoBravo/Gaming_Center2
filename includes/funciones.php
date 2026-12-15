@@ -9,6 +9,7 @@ function puestos_modulo($pdo, $idModulo) {
 }
 
 // Reserva activa que está en curso ahora mismo en un módulo (o false si no hay)
+// 'En curso' = la reserva es de hoy y la hora actual está entre la hora de inicio y la de fin.
 function reserva_en_curso($pdo, $idModulo) {
     $consulta = $pdo->prepare(
         "SELECT * FROM tbl_reserva
@@ -45,6 +46,7 @@ function guardar_historial_lugar($pdo, $lugar, $evento, $origen, $destino, $usua
         $lugar['ID_Lugar'],
         $lugar['Codigo'],
         $evento,
+        // Operador ternario: si hay módulo de origen guardamos su dato; si no (viene del inventario) guardamos NULL.
         $origen ? $origen['ID_Modulo'] : null,
         $origen ? $origen['Nombre_Modulo'] : null,
         $destino ? $destino['ID_Modulo'] : null,

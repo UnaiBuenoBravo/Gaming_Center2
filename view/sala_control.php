@@ -5,6 +5,8 @@
 include_once '../script/validaciones_sala.php';
 
 //sweetAlert
+// valiLogin.php pone primer_login = true. Se pasa al <body data-primer-login> para que sweetalert.js
+// enseñe el aviso de bienvenida solo una vez (después se borra con unset).
 $primLog = !empty($_SESSION['primer_login']) ? "1" : "";
 unset($_SESSION['primer_login']);
 

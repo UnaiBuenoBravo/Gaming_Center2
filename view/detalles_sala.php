@@ -6,6 +6,8 @@ require_once "../includes/sesion.php";
 // RECIBIMOS EL ID DE LA SALA
 // Si llega ?id= (desde la sala de control) se guarda en sesión.
 // Si no llega (p. ej. tras ocupar un módulo) se usa el de la sesión.
+// Guardamos la sala en la sesión porque los controladores (ocupar, liberar, mover...) redirigen
+// a detalles_sala.php SIN ?id=, y así sabemos a qué sala volver.
 if (isset($_GET['id'])) {
     $_SESSION['ID_SALA'] = $_GET['id'];
 }
@@ -40,6 +42,8 @@ try {
     $tipo_sala = $sala['Tipo'];
     $nombre_sala = $sala['Nombre_Sala'];
 
+    // LEFT JOIN: salen TODOS los módulos; si no hay reserva en curso, las columnas de r vienen a NULL.
+    // Por eso más abajo se mira si $m['ID_Reserva'] !== null para saber si hay reserva ahora.
     // MÓDULOS DE LA SALA
     // Personas de las ocupaciones abiertas (Fecha_Fin IS NULL) y la reserva activa en curso (si hay)
     $stmt = $pdo->prepare("
@@ -79,6 +83,7 @@ try {
 
     $ocupacionesPorModulo = [];
     foreach ($stmtGrupos->fetchAll(PDO::FETCH_ASSOC) as $grupo) {
+        // Agrupamos los grupos por módulo: $ocupacionesPorModulo[ID_Modulo] = [grupo1, grupo2...]. Lo usa liberar.js.
         $ocupacionesPorModulo[(int) $grupo['ID_Modulo']][] = $grupo;
     }
 
@@ -248,6 +253,7 @@ if ($total > 0) {
                     <!-- PUESTOS: los primeros se pintan ocupados según las personas que hay -->
                     <div class="puestos">
                         <?php foreach ($puestos as $idxPuesto => $p): ?>
+                            <!-- Si hay 3 personas, los puestos 0, 1 y 2 se pintan ocupados y el resto libres (es solo visual). -->
                             <?php $puestoOcupado = ($idxPuesto < $jugadoresOcupados); ?>
 
                             <?php if (tiene_rol($ROLES_PUESTOS)): ?>
@@ -370,6 +376,8 @@ if ($total > 0) {
 
     <!-- Datos que necesitan los SweetAlert (los preparamos aquí con PHP) -->
     <script>
+        // SIN AJAX: PHP escribe los datos como variables de JavaScript al cargar la página.
+        // json_encode convierte el array de PHP en un objeto/array de JS. JSON_HEX_TAG evita que un en un texto rompa la página.
         const ocupaciones = <?= json_encode($ocupacionesPorModulo, JSON_HEX_TAG) ?>;
         const modulosDestino = <?= json_encode($modulosDestino, JSON_HEX_TAG) ?>;
         const inventario = <?= json_encode($inventario, JSON_HEX_TAG) ?>;
